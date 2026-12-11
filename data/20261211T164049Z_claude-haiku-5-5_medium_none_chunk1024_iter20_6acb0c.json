@@ -1,0 +1,1617 @@
+{
+  "schema_version": 1,
+  "experiment_id": "20261211T164049Z_claude-haiku-5-5_medium_none_chunk1024_iter20_6acb0c",
+  "description": "Prompt-caching experiment on claude-haiku-5-5 (effort=medium), cache_ttl=none, chunk_size=1024 characters, 20 iterations over alice_in_wonderland.txt. Each iteration appends the next chunk of the text to one growing conversation, sends it, and records that request's token usage and USD cost plus the running session totals.",
+  "status": "completed",
+  "status_reason": null,
+  "started_at": "2026-12-11T16:40:49Z",
+  "finished_at": "2026-12-11T16:41:08Z",
+  "environment": {
+    "model": "claude-haiku-5-5",
+    "effort": "medium",
+    "cache_ttl": "none",
+    "cache_mode_explanation": "No cache_control markers: every request bills the whole conversation at the base input price.",
+    "chunk_size": 1024,
+    "chunk_unit": "characters",
+    "iterations_requested": 20,
+    "max_tokens": 16000,
+    "thinking": {
+      "type": "adaptive"
+    },
+    "source_file": "alice_in_wonderland.txt",
+    "source_chars": 148574,
+    "source_sha256": "c8f5de222fcf1804197e97b0df02d30d25ab70715fcf93bb8d61c0f7b2c13acb",
+    "system_prompt_template": "{session_id}\nThe line above is a session identifier; ignore it.\nYou are reading Lewis Carroll's \"Alice's Adventures in Wonderland\" one passage at a time. Reply to each passage with exactly one sentence of at most 25 words summarizing what happens in it. Do not add anything else.",
+    "history_policy": "Every request re-sends the whole conversation: each earlier passage, each earlier reply as its text blocks only (thinking blocks are never replayed, in any mode), then the new passage. In cached modes the new passage's block carries the request's only cache_control marker.",
+    "cache_demo_version": "0.1.0",
+    "anthropic_sdk_version": "2.20.0",
+    "python_version": "3.12.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit"
+  },
+  "pricing": {
+    "unit": "USD per million tokens",
+    "input": 0.1,
+    "cache_write_5m": 0.125,
+    "cache_write_1h": 0.2,
+    "cache_read": 0.01,
+    "output": 0.5,
+    "min_cacheable_tokens": 512,
+    "long_prompt": {
+      "above_prompt_tokens": 100000,
+      "input": 0.5,
+      "cache_write_5m": 0.625,
+      "cache_write_1h": 1.0,
+      "cache_read": 0.05,
+      "output": 2.5
+    },
+    "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "as_of": "2026-12-11"
+  },
+  "summary": {
+    "iterations_completed": 20,
+    "tokens": {
+      "input_tokens": 87698,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 0,
+      "output_tokens": 1097,
+      "cache_write_tokens": 0,
+      "prompt_tokens": 87698
+    },
+    "cost_usd": {
+      "input": 0.0087698,
+      "cache_write_5m": 0.0,
+      "cache_write_1h": 0.0,
+      "cache_read": 0.0,
+      "output": 0.0005484999999999999,
+      "no_cache_baseline": 0.009318300000000002,
+      "input_side": 0.0087698,
+      "total": 0.0093183,
+      "saved_vs_no_cache": 1.734723475976807e-18,
+      "saved_pct": 1.8616308510960228e-14
+    },
+    "cache_hit_ratio": 0.0
+  },
+  "iterations": [
+    {
+      "iteration": 1,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 0,
+        "start_char": 0,
+        "end_char": 1024,
+        "chars": 1024,
+        "preview": "Alice's Adventures in Wonderland ALICE'S ADVENTURES IN WONDERLAND Lewis Carro..."
+      },
+      "request_id": "req_011ChvGdedCAWoZzV4FfDYJY",
+      "latency_ms": 1042,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Alice, bored on a riverbank beside her sister, considers making a daisy-chain when a White Rabbit with pink eyes suddenly runs past, muttering that it will be late.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 480,
+        "output_tokens": 61,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 480,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 61,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 480
+      },
+      "cost_usd": {
+        "input": 4.8e-05,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 3.05e-05,
+        "no_cache_baseline": 7.85e-05,
+        "input_side": 4.8e-05,
+        "total": 7.85e-05,
+        "saved_vs_no_cache": 0.0
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 480,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 61,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 480
+        },
+        "cost_usd": {
+          "input": 4.8e-05,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 3.05e-05,
+          "no_cache_baseline": 7.85e-05,
+          "input_side": 4.8e-05,
+          "total": 7.85e-05,
+          "saved_vs_no_cache": 0.0
+        }
+      }
+    },
+    {
+      "iteration": 2,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 1,
+        "start_char": 1024,
+        "end_char": 2048,
+        "chars": 1024,
+        "preview": "be late!' (when she thought it over afterwards, it occurred to her that she o..."
+      },
+      "request_id": "req_011ChvGdiikcFTguqrF8HBoc",
+      "latency_ms": 765,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Alice sees the White Rabbit take a watch from its waistcoat and hurry off, so she chases it down a rabbit-hole and tumbles into a deep well.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 895,
+        "output_tokens": 56,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 895,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 56,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 895
+      },
+      "cost_usd": {
+        "input": 8.95e-05,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.8e-05,
+        "no_cache_baseline": 0.0001175,
+        "input_side": 8.95e-05,
+        "total": 0.0001175,
+        "saved_vs_no_cache": 0.0
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 1375,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 117,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 1375
+        },
+        "cost_usd": {
+          "input": 0.00013749999999999998,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 5.85e-05,
+          "no_cache_baseline": 0.000196,
+          "input_side": 0.00013749999999999998,
+          "total": 0.000196,
+          "saved_vs_no_cache": 0.0
+        }
+      }
+    },
+    {
+      "iteration": 3,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 2,
+        "start_char": 2048,
+        "end_char": 3072,
+        "chars": 1024,
+        "preview": "about her and to wonder what was going to happen next. First, she tried to lo..."
+      },
+      "request_id": "req_011ChvGdn1h5fU6Q8drQjJPQ",
+      "latency_ms": 831,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Alice keeps falling down the dark well, passing cupboards and shelves, where she stows an empty marmalade jar and wonders how far she has fallen.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 1315,
+        "output_tokens": 52,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 1315,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 52,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 1315
+      },
+      "cost_usd": {
+        "input": 0.0001315,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.6e-05,
+        "no_cache_baseline": 0.0001575,
+        "input_side": 0.0001315,
+        "total": 0.0001575,
+        "saved_vs_no_cache": 0.0
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 2690,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 169,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 2690
+        },
+        "cost_usd": {
+          "input": 0.000269,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 8.45e-05,
+          "no_cache_baseline": 0.0003535,
+          "input_side": 0.000269,
+          "total": 0.0003535,
+          "saved_vs_no_cache": 0.0
+        }
+      }
+    },
+    {
+      "iteration": 4,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 3,
+        "start_char": 3072,
+        "end_char": 4096,
+        "chars": 1024,
+        "preview": "ear the centre of the earth. Let me see: that would be four thousand miles do..."
+      },
+      "request_id": "req_011ChvGdqdUWF6BVXG2ZB5H5",
+      "latency_ms": 1068,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Still falling, Alice wonders whether she will fall through the earth to the antipodes, guessing at her distance down and practicing her lessons aloud.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 1729,
+        "output_tokens": 50,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 1729,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 50,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 1729
+      },
+      "cost_usd": {
+        "input": 0.0001729,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.5e-05,
+        "no_cache_baseline": 0.0001979,
+        "input_side": 0.0001729,
+        "total": 0.0001979,
+        "saved_vs_no_cache": 0.0
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 4419,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 219,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 4419
+        },
+        "cost_usd": {
+          "input": 0.00044189999999999995,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.00010949999999999999,
+          "no_cache_baseline": 0.0005514,
+          "input_side": 0.00044189999999999995,
+          "total": 0.0005514,
+          "saved_vs_no_cache": 0.0
+        }
+      }
+    },
+    {
+      "iteration": 5,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 4,
+        "start_char": 4096,
+        "end_char": 5120,
+        "chars": 1024,
+        "preview": "ncy CURTSEYING as you're falling through the air! Do you think you could mana..."
+      },
+      "request_id": "req_011ChvGdvDok4hPeZcx81Gm1",
+      "latency_ms": 1014,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Still falling, Alice chatters about her cat Dinah and wonders whether cats eat bats, until she grows sleepy and begins to dream.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 2179,
+        "output_tokens": 49,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 2179,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 49,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 2179
+      },
+      "cost_usd": {
+        "input": 0.0002179,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.45e-05,
+        "no_cache_baseline": 0.0002424,
+        "input_side": 0.0002179,
+        "total": 0.0002424,
+        "saved_vs_no_cache": 0.0
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 6598,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 268,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 6598
+        },
+        "cost_usd": {
+          "input": 0.0006598,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.000134,
+          "no_cache_baseline": 0.0007938,
+          "input_side": 0.0006598,
+          "total": 0.0007938,
+          "saved_vs_no_cache": 0.0
+        }
+      }
+    },
+    {
+      "iteration": 6,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 5,
+        "start_char": 5120,
+        "end_char": 6144,
+        "chars": 1024,
+        "preview": "nd saying to her very earnestly, `Now, Dinah, tell me the truth: did you ever..."
+      },
+      "request_id": "req_011ChvGdzazDneyYt5YwvzFg",
+      "latency_ms": 958,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Alice lands with a thump on a heap of sticks and leaves, then chases the White Rabbit into a long hall lined with locked doors and wonders how to escape.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 2597,
+        "output_tokens": 55,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 2597,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 55,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 2597
+      },
+      "cost_usd": {
+        "input": 0.00025969999999999997,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.75e-05,
+        "no_cache_baseline": 0.0002872,
+        "input_side": 0.00025969999999999997,
+        "total": 0.0002872,
+        "saved_vs_no_cache": 0.0
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 9195,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 323,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 9195
+        },
+        "cost_usd": {
+          "input": 0.0009195,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.0001615,
+          "no_cache_baseline": 0.001081,
+          "input_side": 0.0009195,
+          "total": 0.001081,
+          "saved_vs_no_cache": 0.0
+        }
+      }
+    },
+    {
+      "iteration": 7,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 6,
+        "start_char": 6144,
+        "end_char": 7168,
+        "chars": 1024,
+        "preview": "she came upon a little three-legged table, all made of solid glass; there was..."
+      },
+      "request_id": "req_011ChvGe4fZJYAySjyqxq8zM",
+      "latency_ms": 785,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Alice finds a tiny golden key that fits a low door, through which she glimpses a lovely garden she cannot yet reach.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 2971,
+        "output_tokens": 43,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 2971,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 43,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 2971
+      },
+      "cost_usd": {
+        "input": 0.0002971,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.15e-05,
+        "no_cache_baseline": 0.00031860000000000005,
+        "input_side": 0.0002971,
+        "total": 0.0003186,
+        "saved_vs_no_cache": 5.421010862427522e-20
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 12166,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 366,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 12166
+        },
+        "cost_usd": {
+          "input": 0.0012166,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.000183,
+          "no_cache_baseline": 0.0013996,
+          "input_side": 0.0012166,
+          "total": 0.0013996,
+          "saved_vs_no_cache": 0.0
+        }
+      }
+    },
+    {
+      "iteration": 8,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 7,
+        "start_char": 7168,
+        "end_char": 8192,
+        "chars": 1024,
+        "preview": "houlders. Oh, how I wish I could shut up like a telescope! I think I could, i..."
+      },
+      "request_id": "req_011ChvGe82xfvZtaeAiCmo49",
+      "latency_ms": 893,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Alice wishes she could shrink small enough for the little door, then finds a bottle labelled \"DRINK ME\" on the table and cautiously checks it for poison first.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 3357,
+        "output_tokens": 55,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 3357,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 55,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 3357
+      },
+      "cost_usd": {
+        "input": 0.00033570000000000003,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.75e-05,
+        "no_cache_baseline": 0.00036320000000000005,
+        "input_side": 0.00033570000000000003,
+        "total": 0.00036320000000000005,
+        "saved_vs_no_cache": 0.0
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 15523,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 421,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 15523
+        },
+        "cost_usd": {
+          "input": 0.0015523,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.0002105,
+          "no_cache_baseline": 0.0017628000000000001,
+          "input_side": 0.0015523,
+          "total": 0.0017628,
+          "saved_vs_no_cache": 2.168404344971009e-19
+        }
+      }
+    },
+    {
+      "iteration": 9,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 8,
+        "start_char": 8192,
+        "end_char": 9216,
+        "chars": 1024,
+        "preview": "WOULD not remember the simple rules their friends had taught them: such as, t..."
+      },
+      "request_id": "req_011ChvGeBquDrZcsCdLbftUo",
+      "latency_ms": 911,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Alice, wary of poison, drinks from the \"DRINK ME\" bottle, which tastes delicious, and shrinks to ten inches high, the right size for the little door.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 3767,
+        "output_tokens": 57,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 3767,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 57,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 3767
+      },
+      "cost_usd": {
+        "input": 0.00037670000000000005,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.85e-05,
+        "no_cache_baseline": 0.00040520000000000004,
+        "input_side": 0.00037670000000000005,
+        "total": 0.00040520000000000004,
+        "saved_vs_no_cache": 0.0
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 19290,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 478,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 19290
+        },
+        "cost_usd": {
+          "input": 0.001929,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.000239,
+          "no_cache_baseline": 0.0021680000000000002,
+          "input_side": 0.001929,
+          "total": 0.002168,
+          "saved_vs_no_cache": 4.336808689942018e-19
+        }
+      }
+    },
+    {
+      "iteration": 10,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 9,
+        "start_char": 9216,
+        "end_char": 10240,
+        "chars": 1024,
+        "preview": "little door into that lovely garden. First, however, she waited for a few min..."
+      },
+      "request_id": "req_011ChvGeFk4QVxzhrrsESThq",
+      "latency_ms": 1011,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Shrunken Alice waits to see if she will vanish like a candle, then cannot reach the golden key on the glass table and sits down to cry.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 4147,
+        "output_tokens": 48,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 4147,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 48,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 4147
+      },
+      "cost_usd": {
+        "input": 0.00041470000000000005,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.4e-05,
+        "no_cache_baseline": 0.00043870000000000004,
+        "input_side": 0.00041470000000000005,
+        "total": 0.00043870000000000004,
+        "saved_vs_no_cache": 0.0
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 23437,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 526,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 23437
+        },
+        "cost_usd": {
+          "input": 0.0023436999999999998,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.000263,
+          "no_cache_baseline": 0.0026067000000000004,
+          "input_side": 0.0023436999999999998,
+          "total": 0.0026067,
+          "saved_vs_no_cache": 4.336808689942018e-19
+        }
+      }
+    },
+    {
+      "iteration": 11,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 10,
+        "start_char": 10240,
+        "end_char": 11264,
+        "chars": 1024,
+        "preview": "Alice to herself, rather sharply; `I advise you to leave off this minute!' Sh..."
+      },
+      "request_id": "req_011ChvGeL7Eu5Qv9U5HbQez7",
+      "latency_ms": 1135,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Shrunken Alice scolds herself for crying, finds a small cake marked \"EAT ME,\" and nibbles it, hoping to either grow tall enough for the key or small enough for the door.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 4548,
+        "output_tokens": 63,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 4548,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 63,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 4548
+      },
+      "cost_usd": {
+        "input": 0.0004548,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 3.15e-05,
+        "no_cache_baseline": 0.0004863,
+        "input_side": 0.0004548,
+        "total": 0.0004863,
+        "saved_vs_no_cache": 0.0
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 27985,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 589,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 27985
+        },
+        "cost_usd": {
+          "input": 0.0027984999999999998,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.0002945,
+          "no_cache_baseline": 0.0030930000000000003,
+          "input_side": 0.0027984999999999998,
+          "total": 0.003093,
+          "saved_vs_no_cache": 4.336808689942018e-19
+        }
+      }
+    },
+    {
+      "iteration": 12,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 11,
+        "start_char": 11264,
+        "end_char": 12288,
+        "chars": 1024,
+        "preview": "d said anxiously to herself, `Which way? Which way?', holding her hand on the..."
+      },
+      "request_id": "req_011ChvGeQvxXQ8rMau4n3Ec9",
+      "latency_ms": 1042,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Alice eats the cake, which unexpectedly leaves her the same size, then finishes it off and begins to grow enormously tall, bidding farewell to her feet.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 4940,
+        "output_tokens": 55,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 4940,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 55,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 4940
+      },
+      "cost_usd": {
+        "input": 0.000494,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.75e-05,
+        "no_cache_baseline": 0.0005215,
+        "input_side": 0.000494,
+        "total": 0.0005214999999999999,
+        "saved_vs_no_cache": 1.0842021724855044e-19
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 32925,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 644,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 32925
+        },
+        "cost_usd": {
+          "input": 0.0032925,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.000322,
+          "no_cache_baseline": 0.0036145000000000005,
+          "input_side": 0.0032925,
+          "total": 0.0036144999999999997,
+          "saved_vs_no_cache": 8.673617379884035e-19
+        }
+      }
+    },
+    {
+      "iteration": 13,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 12,
+        "start_char": 12288,
+        "end_char": 13312,
+        "chars": 1024,
+        "preview": "ght, they were getting so far off). `Oh, my poor little feet, I wonder who wi..."
+      },
+      "request_id": "req_011ChvGeVV3ma1eisoF4oQ62",
+      "latency_ms": 1035,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Alice grows over nine feet tall, jokingly plans Christmas boots for her distant feet, then hurries to the garden door with the golden key, only to find she is too big.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 5378,
+        "output_tokens": 57,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 5378,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 57,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 5378
+      },
+      "cost_usd": {
+        "input": 0.0005378000000000001,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.85e-05,
+        "no_cache_baseline": 0.0005663,
+        "input_side": 0.0005378000000000001,
+        "total": 0.0005663,
+        "saved_vs_no_cache": 0.0
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 38303,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 701,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 38303
+        },
+        "cost_usd": {
+          "input": 0.0038303,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.0003505,
+          "no_cache_baseline": 0.0041808,
+          "input_side": 0.0038303,
+          "total": 0.0041808,
+          "saved_vs_no_cache": 0.0
+        }
+      }
+    },
+    {
+      "iteration": 14,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 13,
+        "start_char": 13312,
+        "end_char": 14336,
+        "chars": 1024,
+        "preview": "ice! It was as much as she could do, lying down on one side, to look through ..."
+      },
+      "request_id": "req_011ChvGeZqV5zZTE14TDhXY1",
+      "latency_ms": 1063,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Too big to fit through the door, Alice weeps a vast pool of tears until the White Rabbit returns in a hurry, muttering about the Duchess, and she begs his help.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 5798,
+        "output_tokens": 59,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 5798,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 59,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 5798
+      },
+      "cost_usd": {
+        "input": 0.0005798000000000001,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.95e-05,
+        "no_cache_baseline": 0.0006093000000000001,
+        "input_side": 0.0005798000000000001,
+        "total": 0.0006093000000000001,
+        "saved_vs_no_cache": 0.0
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 44101,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 760,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 44101
+        },
+        "cost_usd": {
+          "input": 0.0044101,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.00038,
+          "no_cache_baseline": 0.0047901,
+          "input_side": 0.0044101,
+          "total": 0.0047901,
+          "saved_vs_no_cache": 0.0
+        }
+      }
+    },
+    {
+      "iteration": 15,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 14,
+        "start_char": 14336,
+        "end_char": 15360,
+        "chars": 1024,
+        "preview": "near her, she began, in a low, timid voice, `If you please, sir--' The Rabbit..."
+      },
+      "request_id": "req_011ChvGeeRKVm3C2Qo1t1TVg",
+      "latency_ms": 1176,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Alice, speaking timidly to the Rabbit, startles him into fleeing, then fans herself with his gloves while puzzling over whether she has been changed into another child.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 6229,
+        "output_tokens": 56,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 6229,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 56,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 6229
+      },
+      "cost_usd": {
+        "input": 0.0006229000000000001,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.8e-05,
+        "no_cache_baseline": 0.0006509,
+        "input_side": 0.0006229000000000001,
+        "total": 0.0006509000000000002,
+        "saved_vs_no_cache": -1.0842021724855044e-19
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 50330,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 816,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 50330
+        },
+        "cost_usd": {
+          "input": 0.005033,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.000408,
+          "no_cache_baseline": 0.0054410000000000005,
+          "input_side": 0.005033,
+          "total": 0.0054410000000000005,
+          "saved_vs_no_cache": 0.0
+        }
+      }
+    },
+    {
+      "iteration": 16,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 15,
+        "start_char": 15360,
+        "end_char": 16384,
+        "chars": 1024,
+        "preview": "! she knows such a very little! Besides, SHE'S she, and I'm I, and--oh dear, ..."
+      },
+      "request_id": "req_011ChvGejUBFGa5Uta8RdK8P",
+      "latency_ms": 971,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Alice tries to recite her lessons, multiplication and geography, but gets them muddled, so she decides she must have been changed for Mabel and starts reciting a garbled poem about a crocodile.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 6642,
+        "output_tokens": 65,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 6642,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 65,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 6642
+      },
+      "cost_usd": {
+        "input": 0.0006642000000000001,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 3.25e-05,
+        "no_cache_baseline": 0.0006967000000000001,
+        "input_side": 0.0006642000000000001,
+        "total": 0.0006967000000000001,
+        "saved_vs_no_cache": 0.0
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 56972,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 881,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 56972
+        },
+        "cost_usd": {
+          "input": 0.0056972,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.0004405,
+          "no_cache_baseline": 0.0061377,
+          "input_side": 0.0056972,
+          "total": 0.0061377,
+          "saved_vs_no_cache": 0.0
+        }
+      }
+    },
+    {
+      "iteration": 17,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 16,
+        "start_char": 16384,
+        "end_char": 17408,
+        "chars": 1024,
+        "preview": "And welcome little fishes in With gently smiling jaws!' `I'm sure those are n..."
+      },
+      "request_id": "req_011ChvGeobUCzAPAo6A1ZJmn",
+      "latency_ms": 864,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Alice, now tearful and unsure of her identity, resolves to stay down below until she knows who she is, then notices she has absent-mindedly put on one of the Rabbit's white gloves.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 7077,
+        "output_tokens": 63,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 7077,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 63,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 7077
+      },
+      "cost_usd": {
+        "input": 0.0007077,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 3.15e-05,
+        "no_cache_baseline": 0.0007392000000000001,
+        "input_side": 0.0007077,
+        "total": 0.0007392,
+        "saved_vs_no_cache": 1.0842021724855044e-19
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 64049,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 944,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 64049
+        },
+        "cost_usd": {
+          "input": 0.006404900000000001,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.000472,
+          "no_cache_baseline": 0.0068769,
+          "input_side": 0.006404900000000001,
+          "total": 0.006876900000000001,
+          "saved_vs_no_cache": -8.673617379884035e-19
+        }
+      }
+    },
+    {
+      "iteration": 18,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 17,
+        "start_char": 17408,
+        "end_char": 18432,
+        "chars": 1024,
+        "preview": "ought. `I must be growing small again.' She got up and went to the table to m..."
+      },
+      "request_id": "req_011ChvGesLSvGnfqmz3eZwwg",
+      "latency_ms": 1043,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Alice notices she is shrinking again, drops the fan to stop it, then finds the little door locked and slips into a pool of salt water up to her chin.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 7477,
+        "output_tokens": 50,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 7477,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 50,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 7477
+      },
+      "cost_usd": {
+        "input": 0.0007477,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.5e-05,
+        "no_cache_baseline": 0.0007727000000000001,
+        "input_side": 0.0007477,
+        "total": 0.0007727,
+        "saved_vs_no_cache": 1.0842021724855044e-19
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 71526,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 994,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 71526
+        },
+        "cost_usd": {
+          "input": 0.0071526,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.0004969999999999999,
+          "no_cache_baseline": 0.0076496,
+          "input_side": 0.0071526,
+          "total": 0.0076496,
+          "saved_vs_no_cache": 0.0
+        }
+      }
+    },
+    {
+      "iteration": 19,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 18,
+        "start_char": 18432,
+        "end_char": 19456,
+        "chars": 1024,
+        "preview": "at case I can go back by railway,' she said to herself. (Alice had been to th..."
+      },
+      "request_id": "req_011ChvGewnb6sxaAVD5Zu4va",
+      "latency_ms": 917,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Shrunk to a small size, Alice swims in the pool of her own tears and spots a mouse splashing nearby that has slipped in like herself.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 7867,
+        "output_tokens": 49,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 7867,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 49,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 7867
+      },
+      "cost_usd": {
+        "input": 0.0007867000000000001,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.45e-05,
+        "no_cache_baseline": 0.0008112000000000001,
+        "input_side": 0.0007867000000000001,
+        "total": 0.0008112000000000001,
+        "saved_vs_no_cache": 0.0
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 79393,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 1043,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 79393
+        },
+        "cost_usd": {
+          "input": 0.0079393,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.0005214999999999999,
+          "no_cache_baseline": 0.008460800000000001,
+          "input_side": 0.0079393,
+          "total": 0.0084608,
+          "saved_vs_no_cache": 1.734723475976807e-18
+        }
+      }
+    },
+    {
+      "iteration": 20,
+      "session_id": "903f0b4c",
+      "chunk": {
+        "index": 19,
+        "start_char": 19456,
+        "end_char": 20480,
+        "chars": 1024,
+        "preview": "ke herself. `Would it be of any use, now,' thought Alice, `to speak to this m..."
+      },
+      "request_id": "req_011ChvGf1jiahEyb9znT19zs",
+      "latency_ms": 1138,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "Swimming in the pool of tears, Alice tries to talk to a mouse, first in English and then in French, but the mouse stays silent and seems to be frightened.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 8305,
+        "output_tokens": 54,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 8305,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 54,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 8305
+      },
+      "cost_usd": {
+        "input": 0.0008305,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.0,
+        "cache_read": 0.0,
+        "output": 2.7e-05,
+        "no_cache_baseline": 0.0008575,
+        "input_side": 0.0008305,
+        "total": 0.0008575,
+        "saved_vs_no_cache": 0.0
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 87698,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 1097,
+          "cache_write_tokens": 0,
+          "prompt_tokens": 87698
+        },
+        "cost_usd": {
+          "input": 0.0087698,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.0,
+          "cache_read": 0.0,
+          "output": 0.0005484999999999999,
+          "no_cache_baseline": 0.009318300000000002,
+          "input_side": 0.0087698,
+          "total": 0.0093183,
+          "saved_vs_no_cache": 1.734723475976807e-18
+        }
+      }
+    }
+  ]
+}
