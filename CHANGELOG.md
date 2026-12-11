@@ -18,8 +18,8 @@ Update this section whenever the state below changes.
 
 ### State
 
-- Version 0.1.0, all on `main`. Nothing pushed: `origin` points to GitHub, and `main` has no
-  upstream yet.
+- Version 0.1.0 on `main`, pushed to `origin` (GitHub) on 2026-12-11. `main` tracks
+  `origin/main`.
 - Every planned piece exists: the `cache-demo` command, `cache-demo-report`,
   `scripts/run_all_modes.sh`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `architecture.md` and this
   file.
@@ -28,22 +28,18 @@ Update this section whenever the state below changes.
 
 ### Waiting on the project owner
 
-Do neither without the owner's explicit go-ahead.
+**A paid smoke test.** Don't run it without the owner's explicit go-ahead. It needs the owner's key
+in `.env`, and you must never open that file. Suggested order, with what each step should show:
 
-1. **Push or keep local.** Pushing `main` to `origin` is the only integration step left; the work
-   never had a feature branch.
-2. **A paid smoke test.** It needs the owner's key in `.env`, and you must never open that file.
-   Suggested order, with what each step should show:
-   - `ITERATIONS=3 uv run --env-file .env cache-demo` (`5m`, about $0.01 to $0.02). Iteration 1
-     carries the note `no cache activity: prompt N tokens < model minimum 512`, iteration 2 writes
-     to the cache, and iteration 3 reads from it.
-   - `CACHE_TTL=miss ITERATIONS=3 uv run --env-file .env cache-demo`. Iterations 2 and 3 write
-     close to their whole prompt at the 1-hour rate and read nothing.
-   - `scripts/run_all_modes.sh` (about $0.30 to $0.60). Total cost should rank
-     5m < 1h < none < miss.
+- `ITERATIONS=3 uv run --env-file .env cache-demo` (`5m`, about $0.01 to $0.02). Iteration 1
+  carries the note `no cache activity: prompt N tokens < model minimum 512`, iteration 2 writes to
+  the cache, and iteration 3 reads from it.
+- `CACHE_TTL=miss ITERATIONS=3 uv run --env-file .env cache-demo`. Iterations 2 and 3 write close
+  to their whole prompt at the 1-hour rate and read nothing.
+- `scripts/run_all_modes.sh` (about $0.30 to $0.60). Total cost should rank 5m < 1h < none < miss.
 
-   Afterwards, compare the results with the README's estimates and correct the README where they
-   differ.
+Afterwards, compare the results with the README's estimates and correct the README where they
+differ.
 
 ### Known issues
 
