@@ -1,0 +1,146 @@
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from cache_demo.config import Config
+from cache_demo.pricing import Cost, TokenUsage
+from cache_demo.recorder import ExperimentRecorder
+from cache_demo.report import main
+
+T0 = datetime(2026, 12, 11, 9, 0, 0, tzinfo=timezone.utc)
+
+# Per-iteration usage and cost by mode; each test run repeats it for every iteration.
+PER_ITERATION = {
+    "none": (TokenUsage(input_tokens=1000, output_tokens=50),
+             Cost(input=0.004, output=0.001, no_cache_baseline=0.005)),
+    "5m": (TokenUsage(input_tokens=10, cache_write_5m_tokens=190, cache_read_tokens=800,
+                      output_tokens=50),
+           Cost(input=0.00004, cache_write_5m=0.00095, cache_read=0.00016, output=0.001,
+                no_cache_baseline=0.005)),
+    "1h": (TokenUsage(input_tokens=10, cache_write_1h_tokens=190, cache_read_tokens=800,
+                      output_tokens=50),
+           Cost(input=0.00004, cache_write_1h=0.00152, cache_read=0.00016, output=0.001,
+                no_cache_baseline=0.005)),
+    "miss": (TokenUsage(input_tokens=10, cache_write_1h_tokens=990, output_tokens=50),
+             Cost(input=0.00004, cache_write_1h=0.00792, output=0.001, no_cache_baseline=0.005)),
+}
+
+
+def record(tmp_path, book, cache_ttl, *, minutes=0, effort="low", iterations=2, completed=None,
+           status="completed", reason=None):
+    config = Config(api_key="sk-test", effort=effort, cache_ttl=cache_ttl, iterations=iterations,
+                    source_path=book, data_dir=tmp_path / "data")
+    recorder = ExperimentRecorder.start(config, request_settings={},
+                                        started_at=T0 + timedelta(minutes=minutes))
+    usage, cost = PER_ITERATION[cache_ttl]
+    for number in range(1, (iterations if completed is None else completed) + 1):
+        recorder.add_iteration({"iteration": number}, usage, cost)
+    recorder.finish(status, reason)
+
+
+def report(tmp_path, capsys, *args):
+    code = main([str(tmp_path / "data"), *args])
+    out, err = capsys.readouterr()
+    return code, out, err
+
+
+def rows(out):
+    """Table rows as lists of cells, keyed by nothing: in printed order."""
+    return [line.split() for line in out.splitlines()
+            if line.split() and line.split()[0] in PER_ITERATION]
+
+
+def test_rows_show_tokens_costs_savings_and_cost_relative_to_no_caching(tmp_path, book, capsys):
+    for minutes, mode in enumerate(["none", "5m", "1h", "miss"]):
+        record(tmp_path, book, mode, minutes=minutes)
+
+    code, out, _ = report(tmp_path, capsys)
+
+    assert code == 0
+    assert "claude-opus-5-5 | effort low | chunk 1,024 chars | 2 iterations" in out
+    assert rows(out) == [
+        ["none", "completed", "2", "2,000", "0", "0", "0%", "0.0080", "0.0020", "0.0100", "0%", "1.00x"],
+        ["5m", "completed", "2", "2,000", "1,600", "380", "80%", "0.0023", "0.0020", "0.0043", "57%", "0.43x"],
+        ["1h", "completed", "2", "2,000", "1,600", "380", "80%", "0.0034", "0.0020", "0.0054", "46%", "0.54x"],
+        ["miss", "completed", "2", "2,000", "0", "1,980", "0%", "0.0159", "0.0020", "0.0179", "-79%", "1.79x"],
+    ]
+
+
+def test_runs_are_grouped_by_settings_and_ordered_none_5m_1h_miss(tmp_path, book, capsys):
+    for minutes, mode in enumerate(["miss", "1h", "none", "5m"]):
+        record(tmp_path, book, mode, minutes=minutes)
+    record(tmp_path, book, "5m", minutes=9, effort="high")
+
+    _, out, _ = report(tmp_path, capsys)
+
+    high, low = out.split("claude-opus-5-5 | effort low")
+    assert "claude-opus-5-5 | effort high" in high
+    assert [row[0] for row in rows(high)] == ["5m"]
+    assert [row[0] for row in rows(low)] == ["none", "5m", "1h", "miss"]
+
+
+def test_only_runs_with_as_many_iterations_as_the_none_run_are_compared(tmp_path, book, capsys):
+    record(tmp_path, book, "none")
+    record(tmp_path, book, "5m", minutes=1, completed=1, status="stopped", reason="refused")
+
+    _, out, _ = report(tmp_path, capsys)
+
+    stopped = rows(out)[1]
+    assert stopped[:3] == ["5m", "stopped", "1"]
+    assert stopped[-1] == "-"
+
+
+def test_the_latest_completed_none_run_is_the_reference(tmp_path, book, capsys):
+    record(tmp_path, book, "none", iterations=2)
+    record(tmp_path, book, "none", minutes=1, iterations=2, completed=1, status="failed")
+    record(tmp_path, book, "5m", minutes=2)
+
+    _, out, _ = report(tmp_path, capsys)
+
+    assert [row[-1] for row in rows(out)] == ["1.00x", "-", "0.43x"]
+
+
+def test_without_a_none_run_nothing_is_compared(tmp_path, book, capsys):
+    record(tmp_path, book, "5m")
+
+    _, out, _ = report(tmp_path, capsys)
+
+    assert rows(out)[0][-1] == "-"
+
+
+def test_files_that_are_not_experiments_are_skipped_with_a_warning(tmp_path, book, capsys):
+    record(tmp_path, book, "none")
+    (tmp_path / "data" / "notes.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "data" / "broken.json").write_text("{", encoding="utf-8")
+
+    code, out, err = report(tmp_path, capsys)
+
+    assert code == 0
+    assert len(rows(out)) == 1
+    assert "skipped broken.json" in err and "skipped notes.json" in err
+
+
+def test_no_experiment_files_exits_1(tmp_path, capsys):
+    (tmp_path / "data").mkdir()
+
+    code, _, err = report(tmp_path, capsys)
+
+    assert code == 1
+    assert "no experiment files" in err
+
+
+def test_the_data_folder_is_the_default(tmp_path, book, capsys, monkeypatch):
+    record(tmp_path, book, "none")
+    monkeypatch.chdir(tmp_path)
+
+    assert main([]) == 0
+    assert len(rows(capsys.readouterr().out)) == 1
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_explains_the_columns(capsys, flag):
+    with pytest.raises(SystemExit) as exit_info:
+        main([flag])
+
+    assert exit_info.value.code == 0
+    assert "vs none" in capsys.readouterr().out

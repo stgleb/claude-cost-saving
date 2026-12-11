@@ -9,6 +9,7 @@ dependencies = [
 
 [project.scripts]
 cache-demo = "cache_demo.cli:main"
+cache-demo-report = "cache_demo.report:main"
 
 [dependency-groups]
 dev = [
