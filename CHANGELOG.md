@@ -11,7 +11,7 @@ Update this section whenever the state below changes.
 ### Resuming
 
 1. Read `CLAUDE.md`, which imports `AGENTS.md`.
-2. Run `uv sync` and `uv run pytest`; expect 109 passed, offline, in about 2 seconds.
+2. Run `uv sync` and `uv run pytest`; expect 131 passed, offline, in about 3 seconds.
 3. Check `git log --oneline` and `git status` against the state below.
 4. Read "Waiting on the project owner" before doing anything that costs money or leaves this
    machine.
@@ -20,9 +20,11 @@ Update this section whenever the state below changes.
 
 - Version 0.1.0 on `main`, pushed to `origin` (GitHub) on 2026-12-11. `main` tracks
   `origin/main`.
-- Every planned piece exists: the `cache-demo` command, `cache-demo-report`,
+- Every planned piece exists: the `cache-demo` command, `cache-demo-report`, `cache-demo-plot`,
   `scripts/run_all_modes.sh`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `architecture.md` and this
   file.
+- `images/` holds the six graphs `cache-demo-plot` draws from `data/`. Rerun it after new paid
+  runs, and commit the regenerated PNGs along with the new experiment files.
 - `data/` holds 36 paid runs from 2026-12-11 ($9.47 in total), and `findings.md` summarizes
   them: Opus, Sonnet and Haiku 5.5 at efforts `medium` to `max`, with `none`, `1h` and `miss`, 20
   iterations each. Nobody has run `5m`, effort `low` (apart from one Haiku `miss` run) or Opus
@@ -78,6 +80,11 @@ unless asked.
 ### Added
 
 - `03b01e4` 36 experiment files in `data/` from paid runs on 2026-12-11.
+- `f6f1f9b` `cache-demo-plot` (`plot.py`): running cost per iteration as one PNG per effort level
+  plus one with every run, written to `images/`. Each legend label reads `model_effort_cachemode`;
+  color shows the model, shade the effort and line style the cache mode, on a log cost axis.
+  `matplotlib` is now a dependency.
+- `b01d667` The six graphs of the 36 runs in `images/`.
 - `b89140d` `findings.md`: the setup, the full cost table and the conclusions.
 
 ### Changed

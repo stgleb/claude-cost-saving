@@ -11,7 +11,7 @@ issues.
 `cache-demo` is a Python command-line tool. It sends `alice_in_wonderland.txt` to Claude one chunk
 at a time in a single growing conversation under one prompt-caching mode (`none`, `5m`, `1h` or
 `miss`), and records each request's token usage and cost in `data/*.json`. `cache-demo-report`
-compares the recorded runs.
+compares the recorded runs, and `cache-demo-plot` draws them as graphs in `images/`.
 
 ## Commands
 
@@ -23,6 +23,7 @@ uv sync                                          # install (Python from .python-
 uv run pytest                                    # all tests: offline, a few seconds, no API key needed
 uv run cache-demo --help                         # settings reference; no API call
 uv run cache-demo-report [DATA_DIR]              # comparison table of data/*.json; no API call
+uv run cache-demo-plot [DATA_DIR] [--out DIR]    # graphs of data/*.json into images/; no API call
 cp .env.example .env                             # the user then adds their own key
 uv run --env-file .env cache-demo                # PAID: one run (default CACHE_TTL=5m)
 CACHE_TTL=none uv run --env-file .env cache-demo # PAID: values set in the environment win over .env
@@ -36,7 +37,7 @@ error), 2 configuration error (nothing was sent), 130 interrupted.
 
 - **Paid runs need the user's go-ahead.** Every `cache-demo` run (other than `--help`) and every
   `scripts/run_all_modes.sh` call bills the user's API key: a few cents per run, roughly
-  $0.30–0.60 per sweep with the defaults. Tests and the report are free.
+  $0.30–0.60 per sweep with the defaults. Tests, the report and the graphs are free.
 - **Never read, print or commit `.env`** or the API key. `.env` is gitignored; `.env.example` is the
   template and ships with an empty key.
 - **Keep the prompt prefix byte-stable.** In the cached modes each request must start with exactly
@@ -55,7 +56,7 @@ error), 2 configuration error (nothing was sent), 130 interrupted.
   prices, copy every rate from that page, include the model's minimum cacheable prompt length, and
   update `PRICING_AS_OF`. Only add models that accept adaptive thinking.
 - **Experiment file format:** if you change what a file contains, bump `recorder.SCHEMA_VERSION`
-  and update `report.py` and the README's description of the file.
+  and update `report.py`, `plot.py` and the README's description of the file.
 - **Experiment files are user data:** don't delete, rewrite or commit files in `data/` unless asked.
 - **Work test-first,** keep `uv run pytest` green, and commit one logical change at a time.
 
@@ -90,8 +91,12 @@ src/cache_demo/
                   handling, per-iteration notes
   cli.py          cache-demo: settings -> client -> recorder -> runner; console output; exit codes
   report.py       cache-demo-report: groups runs and prints the comparison table (stdlib only)
+  plot.py         cache-demo-plot: running cost per iteration, one PNG per effort plus one with
+                  every run; legend model_effort_cachemode, color = model, shade = effort,
+                  line style = cache mode (matplotlib)
   __main__.py     python -m cache_demo
 scripts/run_all_modes.sh   runs the four modes, then the report
+images/                    PNGs from cache-demo-plot (cumulative_cost_<effort>.png, _all.png)
 tests/            one test file per module; conftest.py has FakeClient (records each
                   messages.create call, replies with real anthropic.types.Message objects),
                   make_message() and a small `book` fixture
