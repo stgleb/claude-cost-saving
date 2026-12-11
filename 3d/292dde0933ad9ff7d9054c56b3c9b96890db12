@@ -1,0 +1,19 @@
+alice_in_wonderland.txt
+  s_49d731b15c077b::t_53bdb4ce53239b 1-3600
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3d292dde0933ad9ff7d9054c56b3c9b96890db12",
+  "prompts": {},
+  "sessions": {
+    "s_49d731b15c077b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_49d731b15c077b",
+        "model": "unknown"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
