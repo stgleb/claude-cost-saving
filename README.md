@@ -42,6 +42,7 @@ already exports `ANTHROPIC_API_KEY`, that key is used and billed, not the one in
 CACHE_TTL=miss uv run --env-file .env cache-demo   # a variable set like this wins over .env
 scripts/run_all_modes.sh                           # none, 5m, 1h and miss in turn, then the report
 uv run cache-demo-report                           # compare every experiment in data/
+uv run cache-demo-plot                             # draw them as graphs in images/
 uv run cache-demo --help                           # every setting; makes no API call
 ```
 
@@ -131,6 +132,17 @@ rewrites it after every iteration, so an interrupted run still leaves valid JSON
 and lists the modes in the order none, 5m, 1h, miss. Each row shows tokens, cache hit ratio,
 input, output and total cost, the saving against the run's own baseline, and the cost relative to
 the group's `none` run. `cache-demo-report --help` explains every column.
+
+`uv run cache-demo-plot` draws the same runs as graphs: each run is one line showing the total
+it had spent after each iteration. It writes one PNG per effort level
+(`images/cumulative_cost_<effort>.png`) and one with every run
+(`images/cumulative_cost_all.png`). The legend labels each line `model_effort_cachemode`, for
+example `claude-opus-5-5_high_1h`. Color shows the model, shade the effort (darker is higher)
+and line style the cache mode (solid `none`, dash-dot `5m`, dashed `1h`, dotted `miss`). The
+cost axis is logarithmic, because the runs in `data/` span about 400x. Pass a different folder
+as the first argument, or `--out DIR` to write the PNGs somewhere else.
+
+![Running cost of every run in data/](images/cumulative_cost_all.png)
 
 ### What to expect
 

@@ -49,6 +49,7 @@ report.main:  data/*.json  ->  one comparison table per group of settings
 | `runner.py` | the iteration loop and the failure policy | calls the client it receives |
 | `cli.py` | wires the real dependencies, prints progress, maps outcomes to exit codes | reads the environment; prints |
 | `report.py` | the comparison table over saved experiments, standard library only | reads `data/` |
+| `plot.py` | running-cost graphs over saved experiments, one per effort and one with every run | reads `data/`; writes `images/` |
 
 The modules that decide what to send and what it costs (`config`, `chunks`, `pricing`,
 `cache_modes`) hold no client and make no network calls. The runner receives the client, the clock
@@ -192,6 +193,26 @@ requested iterations, and lists each group in the order none, 5m, 1h, miss. The 
 divides by the latest completed `none` run in the group, and only for runs that completed as many
 iterations: a partial run costs less for the wrong reason. The report skips unrelated JSON files in
 `data/` with a warning.
+
+### The graphs
+
+`cache-demo-plot` draws each run's running cost (`session_totals.cost_usd.total` after every
+iteration) as one line, one PNG per effort level plus one with every run. It reads the files
+the same way the report does and skips unrelated JSON with a warning. It also skips files with
+no iterations.
+
+- **Log cost axis.** In `data/`, the cheapest first request (Claude Haiku 5.5) cost $0.00007
+  and the most expensive run (Opus `max` `none`) $1.24. On a linear axis every Haiku line
+  would lie on zero.
+- **One look per run.** Color follows the model family, shade the effort and line style the
+  cache mode, so a run looks the same in its effort graph and in the all-runs graph. The legend
+  spells out `model_effort_cachemode`, so a line never depends on color alone. Each family's
+  shades are an OKLCH ramp at one hue, checked with a color-vision-deficiency validator: every
+  ramp steps visibly, and the three families stay apart at every effort. Families without a
+  ramp are drawn in gray.
+- **matplotlib.** Drawing PNGs needs a plotting library, so `matplotlib` is a dependency. The
+  graphs use its object API (`Figure` and `savefig`, no `pyplot`), so no display backend is
+  needed. `report.py` doesn't import it and stays standard-library only.
 
 ### The sweep script
 
