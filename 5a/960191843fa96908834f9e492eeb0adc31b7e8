@@ -1,0 +1,21 @@
+data/20261211T213732Z_claude-haiku-5-5_medium_miss_chunk1470_iter50_df4e2a.json
+  s_87d62fb919efff::t_809df0036b1c13 1-3927
+data/20261211T213732Z_claude-opus-5-5_xhigh_1h_chunk1470_iter50_dd9b1c.json
+  s_87d62fb919efff::t_26fb99fda897a7 1-3920
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5a960191843fa96908834f9e492eeb0adc31b7e8",
+  "prompts": {},
+  "sessions": {
+    "s_87d62fb919efff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_87d62fb919efff",
+        "model": "unknown"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
