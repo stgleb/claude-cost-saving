@@ -1,0 +1,21 @@
+README.md
+  s_ab17dde84f4771::t_c827bb25e1106a 1-157
+pyproject.toml
+  s_ab17dde84f4771::t_29fd0c9bdb00c8 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e0143c583635d7db7b49bf4b0c9a22ae8523890d",
+  "prompts": {},
+  "sessions": {
+    "s_ab17dde84f4771": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3dc45e28-191e-4811-b974-6ae02547f82e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
