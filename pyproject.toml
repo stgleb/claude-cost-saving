@@ -6,11 +6,13 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "anthropic>=2.20,<3",
+    "matplotlib>=3.10.9",
 ]
 
 [project.scripts]
 cache-demo = "cache_demo.cli:main"
 cache-demo-report = "cache_demo.report:main"
+cache-demo-plot = "cache_demo.plot:main"
 
 [dependency-groups]
 dev = [

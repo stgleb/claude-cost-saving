@@ -1,0 +1,224 @@
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from matplotlib.colors import to_rgb
+
+from cache_demo.config import Config
+from cache_demo.plot import Series, build_figure, build_figures, labels, load_series, main, style
+from cache_demo.pricing import Cost, TokenUsage
+from cache_demo.recorder import ExperimentRecorder
+
+T0 = datetime(2026, 12, 11, 9, 0, 0, tzinfo=timezone.utc)
+OPUS, SONNET, HAIKU = "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"
+
+
+def record(tmp_path, book, *, model=OPUS, effort="low", cache_ttl="none", costs=(0.01, 0.02),
+           status="completed", minutes=0, run_id=None):
+    """An experiment file whose iterations cost `costs` (USD) one after the other."""
+    config = Config(api_key="sk-test", model=model, effort=effort, cache_ttl=cache_ttl,
+                    iterations=max(len(costs), 1), source_path=book,
+                    data_dir=tmp_path / "data")
+    recorder = ExperimentRecorder.start(config, request_settings={},
+                                        started_at=T0 + timedelta(minutes=minutes), run_id=run_id)
+    for number, usd in enumerate(costs, start=1):
+        recorder.add_iteration({"iteration": number}, TokenUsage(input_tokens=100),
+                               Cost(input=usd, no_cache_baseline=usd))
+    recorder.finish(status)
+
+
+def series(model=OPUS, effort="low", cache_ttl="none", status="completed", run_id="abc123"):
+    return Series(model=model, effort=effort, cache_ttl=cache_ttl, status=status,
+                  started_at="2026-12-11T09:00:00Z",
+                  experiment_id=f"20261211T090000Z_{model}_{effort}_{cache_ttl}_chunk1024_iter2_{run_id}",
+                  iterations=(1, 2), cumulative_usd=(0.01, 0.03))
+
+
+def legend(figure):
+    return [text.get_text() for text in figure.axes[0].get_legend().get_texts()]
+
+
+def luminance(color):
+    red, green, blue = to_rgb(color)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+# Reading the files
+
+def test_each_run_becomes_a_series_of_running_costs(tmp_path, book):
+    record(tmp_path, book, effort="high", cache_ttl="1h", costs=(0.01, 0.02, 0.03))
+
+    runs, skipped = load_series(tmp_path / "data")
+
+    assert skipped == []
+    [run] = runs
+    assert (run.model, run.effort, run.cache_ttl, run.status) == (OPUS, "high", "1h", "completed")
+    assert run.iterations == (1, 2, 3)
+    assert run.cumulative_usd == pytest.approx((0.01, 0.03, 0.06))
+
+
+def test_files_without_plottable_iterations_are_skipped_with_a_warning(tmp_path, book):
+    record(tmp_path, book)
+    record(tmp_path, book, cache_ttl="1h", costs=(), status="failed")
+    (tmp_path / "data" / "notes.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "data" / "broken.json").write_text("{", encoding="utf-8")
+
+    runs, skipped = load_series(tmp_path / "data")
+
+    assert [run.cache_ttl for run in runs] == ["none"]
+    assert len(skipped) == 3
+    assert any("broken.json" in warning for warning in skipped)
+    assert any("notes.json" in warning for warning in skipped)
+    assert any("_1h_" in warning and "no iterations" in warning for warning in skipped)
+
+
+# Legend labels
+
+def test_labels_name_the_model_effort_and_cache_mode():
+    assert labels([series(effort="high", cache_ttl="1h")]) == [f"{OPUS}_high_1h"]
+
+
+def test_labels_flag_runs_that_did_not_complete():
+    assert labels([series(status="stopped")]) == [f"{OPUS}_low_none (stopped)"]
+
+
+def test_labels_add_the_run_id_when_two_runs_share_settings():
+    runs = [series(run_id="aaaaaa"), series(run_id="bbbbbb"), series(cache_ttl="1h")]
+
+    assert labels(runs) == [f"{OPUS}_low_none_aaaaaa", f"{OPUS}_low_none_bbbbbb", f"{OPUS}_low_1h"]
+
+
+# Line styles and colors
+
+def test_each_cache_mode_has_its_own_line_style_and_keeps_the_color():
+    styles = [style(series(cache_ttl=mode)) for mode in ("none", "5m", "1h", "miss")]
+
+    assert len({color for color, _ in styles}) == 1
+    assert len({str(linestyle) for _, linestyle in styles}) == 4
+
+
+def test_each_model_has_its_own_color():
+    colors = {style(series(model=model))[0] for model in (OPUS, SONNET, HAIKU)}
+
+    assert len(colors) == 3
+
+
+@pytest.mark.parametrize("model", [OPUS, SONNET, HAIKU])
+def test_higher_effort_is_drawn_darker(model):
+    shades = [luminance(style(series(model=model, effort=effort))[0])
+              for effort in ("low", "medium", "high", "xhigh", "max")]
+
+    assert shades == sorted(shades, reverse=True)
+    assert len(set(shades)) == 5
+
+
+def test_other_model_families_are_drawn_in_gray():
+    red, green, blue = to_rgb(style(series(model="claude-fable-5-2"))[0])
+
+    assert red == green == blue
+
+
+# Figures
+
+def test_the_legend_lists_runs_by_model_then_effort_then_cache_mode():
+    runs = [series(model=HAIKU, effort="medium"), series(effort="high", cache_ttl="1h"),
+            series(effort="medium", cache_ttl="miss"), series(effort="medium"),
+            series(model=SONNET, effort="medium")]
+
+    figure = build_figure(runs, "title")
+
+    assert legend(figure) == [f"{OPUS}_medium_none", f"{OPUS}_medium_miss", f"{OPUS}_high_1h",
+                              f"{SONNET}_medium_none", f"{HAIKU}_medium_none"]
+
+
+def test_cost_is_drawn_on_a_log_axis():
+    figure = build_figure([series()], "Running cost")
+
+    assert figure.axes[0].get_yscale() == "log"
+    assert figure.axes[0].get_title(loc="left") == "Running cost"
+
+
+def test_the_iteration_axis_runs_from_the_first_to_the_last_iteration():
+    axes = build_figure([series()], "Running cost").axes[0]
+
+    assert axes.get_xlim() == (1, 2)
+    assert list(axes.get_xticks()) == [1, 2]
+
+
+def test_one_figure_per_effort_and_one_with_every_run():
+    runs = [series(effort="max"), series(effort="low"), series(effort="low", cache_ttl="1h")]
+
+    figures = build_figures(runs)
+
+    assert list(figures) == ["cumulative_cost_low", "cumulative_cost_max", "cumulative_cost_all"]
+    assert legend(figures["cumulative_cost_low"]) == [f"{OPUS}_low_none", f"{OPUS}_low_1h"]
+    assert legend(figures["cumulative_cost_max"]) == [f"{OPUS}_max_none"]
+    assert len(legend(figures["cumulative_cost_all"])) == 3
+
+
+def test_a_run_has_the_same_color_in_its_effort_figure_and_in_the_all_runs_figure():
+    runs = [series(effort="max"), series(model=SONNET, effort="max"), series(effort="low")]
+
+    figures = build_figures(runs)
+
+    def colors(figure):
+        return {line.get_label(): line.get_color() for line in figure.axes[0].get_lines()}
+
+    every_run = colors(figures["cumulative_cost_all"])
+    for name, color in colors(figures["cumulative_cost_max"]).items():
+        assert every_run[name] == color
+
+
+# Command line
+
+def test_writes_one_png_per_effort_and_one_for_all_runs(tmp_path, book, capsys):
+    record(tmp_path, book, effort="low")
+    record(tmp_path, book, effort="high", cache_ttl="1h", minutes=1)
+    out = tmp_path / "graphs" / "images"
+
+    code = main([str(tmp_path / "data"), "--out", str(out)])
+
+    assert code == 0
+    names = sorted(path.name for path in out.iterdir())
+    assert names == ["cumulative_cost_all.png", "cumulative_cost_high.png",
+                     "cumulative_cost_low.png"]
+    assert all(path.read_bytes().startswith(b"\x89PNG") for path in out.iterdir())
+    printed = capsys.readouterr().out
+    assert all(name in printed for name in names)
+
+
+def test_data_and_images_are_the_default_folders(tmp_path, book, monkeypatch):
+    record(tmp_path, book)
+    monkeypatch.chdir(tmp_path)
+
+    assert main([]) == 0
+    assert sorted(path.name for path in (tmp_path / "images").iterdir()) == [
+        "cumulative_cost_all.png", "cumulative_cost_low.png"]
+
+
+def test_no_experiment_files_exits_1(tmp_path, capsys):
+    (tmp_path / "data").mkdir()
+
+    code = main([str(tmp_path / "data"), "--out", str(tmp_path / "images")])
+
+    assert code == 1
+    assert "no experiment files" in capsys.readouterr().err
+    assert not (tmp_path / "images").exists()
+
+
+def test_skipped_files_are_reported_on_stderr(tmp_path, book, capsys):
+    record(tmp_path, book)
+    (tmp_path / "data" / "notes.json").write_text("{}", encoding="utf-8")
+
+    code = main([str(tmp_path / "data"), "--out", str(tmp_path / "images")])
+
+    assert code == 0
+    assert "skipped notes.json" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_names_the_output_folder(capsys, flag):
+    with pytest.raises(SystemExit) as exit_info:
+        main([flag])
+
+    assert exit_info.value.code == 0
+    assert "images" in capsys.readouterr().out
