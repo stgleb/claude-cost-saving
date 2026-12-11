@@ -13,13 +13,22 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-SYSTEM_PROMPT_TEMPLATE = (
+_PROMPT_START = (
     "{session_id}\n"
     "The line above is a session identifier; ignore it.\n"
     "You are reading Lewis Carroll's \"Alice's Adventures in Wonderland\" one passage at a time. "
-    "Reply to each passage with exactly one sentence of at most 25 words summarizing what "
-    "happens in it. Do not add anything else."
 )
+
+# REPLY_LIMIT -> system prompt. "bounded" caps the visible reply (not the thinking); "unbounded"
+# is the same prompt without the length limit.
+SYSTEM_PROMPT_TEMPLATES = {
+    "bounded": _PROMPT_START + (
+        "Reply to each passage with exactly one sentence of at most 25 words summarizing what "
+        "happens in it. Do not add anything else."
+    ),
+    "unbounded": _PROMPT_START + "Reply to each passage with a summary of what happens in it.",
+}
+SYSTEM_PROMPT_TEMPLATE = SYSTEM_PROMPT_TEMPLATES["bounded"]
 
 # What assistant_turn and build_request do; recorded in every experiment file.
 HISTORY_POLICY = (
@@ -103,8 +112,8 @@ def session_ids(mode: CacheMode, factory: Callable[[], str] = make_session_id) -
         yield run_id
 
 
-def build_system_prompt(session_id: str) -> str:
-    return SYSTEM_PROMPT_TEMPLATE.format(session_id=session_id)
+def build_system_prompt(session_id: str, reply_limit: str = "bounded") -> str:
+    return SYSTEM_PROMPT_TEMPLATES[reply_limit].format(session_id=session_id)
 
 
 def text_block(text: str) -> dict[str, Any]:
@@ -122,13 +131,17 @@ def assistant_turn(texts: Sequence[str]) -> dict[str, Any]:
 
 
 def build_request(
-    mode: CacheMode, session_id: str, history: Sequence[dict[str, Any]], new_text: str
+    mode: CacheMode,
+    session_id: str,
+    history: Sequence[dict[str, Any]],
+    new_text: str,
+    reply_limit: str = "bounded",
 ) -> Request:
     """System prompt + earlier turns + the new user turn; only the new turn's block is marked."""
     newest_block = text_block(new_text)
     if mode.cache_control is not None:
         newest_block["cache_control"] = mode.cache_control
     return Request(
-        system=[text_block(build_system_prompt(session_id))],
+        system=[text_block(build_system_prompt(session_id, reply_limit))],
         messages=[*history, {"role": "user", "content": [newest_block]}],
     )

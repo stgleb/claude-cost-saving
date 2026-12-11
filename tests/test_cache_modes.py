@@ -6,6 +6,8 @@ import pytest
 from anthropic.types import Usage
 
 from cache_demo.cache_modes import (
+    SYSTEM_PROMPT_TEMPLATE,
+    SYSTEM_PROMPT_TEMPLATES,
     CacheMode,
     assistant_turn,
     build_request,
@@ -13,7 +15,7 @@ from cache_demo.cache_modes import (
     session_ids,
     user_turn,
 )
-from cache_demo.config import VALID_CACHE_TTLS
+from cache_demo.config import VALID_CACHE_TTLS, VALID_REPLY_LIMITS
 from cache_demo.pricing import TokenUsage
 
 HISTORY = [
@@ -135,3 +137,42 @@ def test_every_mode_explains_itself_for_the_experiment_file():
 
     assert all(explanations.values())
     assert len(set(explanations.values())) == len(CacheMode)
+
+
+# The prompt every run before REPLY_LIMIT existed used, byte for byte.
+ORIGINAL_PROMPT = (
+    "{session_id}\n"
+    "The line above is a session identifier; ignore it.\n"
+    "You are reading Lewis Carroll's \"Alice's Adventures in Wonderland\" one passage at a time. "
+    "Reply to each passage with exactly one sentence of at most 25 words summarizing what "
+    "happens in it. Do not add anything else."
+)
+
+
+def test_the_bounded_prompt_is_the_original_one_sentence_prompt():
+    assert SYSTEM_PROMPT_TEMPLATES["bounded"] == SYSTEM_PROMPT_TEMPLATE == ORIGINAL_PROMPT
+
+
+def test_the_unbounded_prompt_drops_only_the_length_limit():
+    shared = ORIGINAL_PROMPT.split("Reply to each passage")[0]
+
+    assert SYSTEM_PROMPT_TEMPLATES["unbounded"] == (
+        shared + "Reply to each passage with a summary of what happens in it."
+    )
+
+
+def test_the_reply_limit_picks_the_system_prompt():
+    bounded = build_request(CacheMode.ONE_HOUR, "deadbeef", HISTORY, "Second passage.")
+    unbounded = build_request(
+        CacheMode.ONE_HOUR, "deadbeef", HISTORY, "Second passage.", reply_limit="unbounded"
+    )
+
+    assert bounded.system[0]["text"] == ORIGINAL_PROMPT.format(session_id="deadbeef")
+    assert unbounded.system[0]["text"] == SYSTEM_PROMPT_TEMPLATES["unbounded"].format(
+        session_id="deadbeef"
+    )
+    assert unbounded.messages == bounded.messages
+
+
+def test_every_reply_limit_the_config_accepts_has_a_prompt():
+    assert set(SYSTEM_PROMPT_TEMPLATES) == set(VALID_REPLY_LIMITS)

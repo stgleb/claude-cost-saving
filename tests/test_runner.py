@@ -304,3 +304,15 @@ def test_with_require_cache_hits_a_run_that_always_hits_completes(tmp_path, book
     outcome, _ = run(tmp_path, book, client, iterations=3, cache_ttl="1h", require_cache_hits=True)
 
     assert outcome == RunOutcome("completed", None, 3)
+
+
+def test_the_reply_limit_chooses_the_system_prompt(tmp_path, book):
+    config = Config(api_key="sk-test", source_path=book, data_dir=tmp_path / "data",
+                    iterations=1, reply_limit="unbounded")
+    recorder = ExperimentRecorder.start(config, request_settings=REQUEST_SETTINGS)
+    client = FakeClient()
+
+    run_experiment(config, client, recorder)
+
+    prompt = client.messages.calls[0]["system"][0]["text"]
+    assert prompt.endswith("Reply to each passage with a summary of what happens in it.")

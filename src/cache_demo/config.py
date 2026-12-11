@@ -12,12 +12,14 @@ from pathlib import Path
 
 VALID_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 VALID_CACHE_TTLS = ("5m", "1h", "none", "miss")
+VALID_REPLY_LIMITS = ("bounded", "unbounded")
 
 DEFAULT_MODEL = "claude-opus-5-5"
 DEFAULT_EFFORT = "low"
 DEFAULT_CACHE_TTL = "5m"
 DEFAULT_CHUNK_SIZE = 1024
 DEFAULT_ITERATIONS = 10
+DEFAULT_REPLY_LIMIT = "bounded"
 DEFAULT_SOURCE_PATH = Path("alice_in_wonderland.txt")
 DEFAULT_DATA_DIR = Path("data")
 
@@ -34,6 +36,7 @@ class Config:
     cache_ttl: str = DEFAULT_CACHE_TTL
     chunk_size: int = DEFAULT_CHUNK_SIZE
     iterations: int = DEFAULT_ITERATIONS
+    reply_limit: str = DEFAULT_REPLY_LIMIT
     source_path: Path = DEFAULT_SOURCE_PATH
     data_dir: Path = DEFAULT_DATA_DIR
 
@@ -76,6 +79,12 @@ def load_config(environ: Mapping[str, str], known_models: Collection[str]) -> Co
     chunk_size = _positive_int(setting("CHUNK_SIZE"), "CHUNK_SIZE", DEFAULT_CHUNK_SIZE, errors)
     iterations = _positive_int(setting("ITERATIONS"), "ITERATIONS", DEFAULT_ITERATIONS, errors)
 
+    reply_limit = setting("REPLY_LIMIT").lower() or DEFAULT_REPLY_LIMIT
+    if reply_limit not in VALID_REPLY_LIMITS:
+        errors.append(
+            f"REPLY_LIMIT={reply_limit!r} must be one of: {', '.join(VALID_REPLY_LIMITS)}."
+        )
+
     if errors:
         raise ConfigError("\n".join(errors))
 
@@ -86,6 +95,7 @@ def load_config(environ: Mapping[str, str], known_models: Collection[str]) -> Co
         cache_ttl=cache_ttl,
         chunk_size=chunk_size,
         iterations=iterations,
+        reply_limit=reply_limit,
     )
 
 

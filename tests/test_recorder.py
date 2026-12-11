@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from cache_demo.cache_modes import HISTORY_POLICY, SYSTEM_PROMPT_TEMPLATE
+from cache_demo.cache_modes import HISTORY_POLICY, SYSTEM_PROMPT_TEMPLATE, SYSTEM_PROMPT_TEMPLATES
 from cache_demo.config import Config
 from cache_demo.pricing import Cost, TokenUsage
 from cache_demo.recorder import ExperimentRecorder
@@ -34,7 +34,7 @@ def test_starting_writes_a_self_contained_file_describing_the_environment(config
     recorder = start(config)
 
     doc = load(recorder)
-    assert doc["schema_version"] == 1
+    assert doc["schema_version"] == 2
     assert doc["status"] == "running"
     assert doc["started_at"] == "2026-12-11T12:34:56Z"
     assert doc["iterations"] == []
@@ -49,11 +49,13 @@ def test_starting_writes_a_self_contained_file_describing_the_environment(config
     assert env["source_file"] == "book.txt"
     assert env["source_chars"] == 22
     assert env["source_sha256"] == hashlib.sha256(b"Down the Rabbit-Hole.\n").hexdigest()
+    assert env["reply_limit"] == "bounded"
     assert env["system_prompt_template"] == SYSTEM_PROMPT_TEMPLATE
     assert env["history_policy"] == HISTORY_POLICY
     for name in ("cache_demo_version", "anthropic_sdk_version", "python_version", "platform"):
         assert env[name]
-    for fact in ("claude-opus-5-5", "effort=low", "cache_ttl=5m", "chunk_size=1024"):
+    for fact in ("claude-opus-5-5", "effort=low", "cache_ttl=5m", "reply_limit=bounded",
+                 "chunk_size=1024"):
         assert fact in doc["description"]
 
 
@@ -82,7 +84,8 @@ def test_the_file_name_identifies_the_experiment(config):
     recorder = start(config)
 
     assert recorder.path == (
-        config.data_dir / "20261211T123456Z_claude-opus-5-5_low_5m_chunk1024_iter10_a3f9c2.json"
+        config.data_dir
+        / "20261211T123456Z_claude-opus-5-5_low_5m_bounded_chunk1024_iter10_a3f9c2.json"
     )
     assert load(recorder)["experiment_id"] == recorder.path.stem
 
@@ -164,3 +167,16 @@ def test_no_temporary_file_is_left_next_to_the_experiment_file(config):
     recorder.finish("completed")
 
     assert [p.name for p in config.data_dir.iterdir()] == [recorder.path.name]
+
+
+def test_an_unbounded_run_records_its_reply_limit_and_prompt(config):
+    unbounded = Config(api_key="sk-test", reply_limit="unbounded", source_path=config.source_path,
+                       data_dir=config.data_dir)
+
+    recorder = start(unbounded)
+
+    doc = load(recorder)
+    assert doc["environment"]["reply_limit"] == "unbounded"
+    assert doc["environment"]["system_prompt_template"] == SYSTEM_PROMPT_TEMPLATES["unbounded"]
+    assert "reply_limit=unbounded" in doc["description"]
+    assert "_5m_unbounded_chunk1024_" in recorder.path.name

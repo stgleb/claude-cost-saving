@@ -40,6 +40,8 @@ error), 2 configuration error (nothing was sent), 130 interrupted.
   $0.30–0.60 per sweep with the defaults. Tests, the report and the graphs are free.
 - **Never read, print or commit `.env`** or the API key. `.env` is gitignored; `.env.example` is the
   template and ships with an empty key.
+- **Two system prompts only:** `cache_modes.SYSTEM_PROMPT_TEMPLATES`, picked by `REPLY_LIMIT`. The
+  `bounded` text must stay byte-identical, so new runs stay comparable with the files in `data/`.
 - **Keep the prompt prefix byte-stable.** In the cached modes each request must start with exactly
   the bytes the previous request sent (system prompt, earlier messages, block structure); any
   change turns every request into a cache miss and silently invalidates the comparison. Only `miss`
@@ -70,6 +72,7 @@ error), 2 configuration error (nothing was sent), 130 interrupted.
 | `CACHE_TTL` | `5m` | `none`, `5m`, `1h`, `miss` (case-insensitive) |
 | `CHUNK_SIZE` | `1024` | integer >= 1 (characters) |
 | `ITERATIONS` | `10` | integer >= 1 |
+| `REPLY_LIMIT` | `bounded` | `bounded`, `unbounded` (case-insensitive) |
 
 Blank values count as unset. `load_config` reports every problem in one `ConfigError`. With
 `uv run --env-file .env`, a variable already set in the shell wins over `.env`, even when it is
@@ -104,8 +107,10 @@ tests/            one test file per module; conftest.py has FakeClient (records 
 
 ## Experiment files
 
-`data/<UTC time>_<model>_<effort>_<ttl>_chunk<N>_iter<N>_<run id>.json`, `schema_version` 1, valid
-JSON after every iteration. Top-level keys: `experiment_id`, `description`, `status`
+`data/<UTC time>_<model>_<effort>_<ttl>_<reply limit>_chunk<N>_iter<N>_<run id>.json`,
+`schema_version` 2, valid JSON after every iteration. Version 2 added `environment.reply_limit` and
+the reply limit in the name; the report and the graphs still read version 1 files (all of `data/`
+from 2026-12-11) and treat them as `bounded`. Top-level keys: `experiment_id`, `description`, `status`
 (`running|completed|stopped|failed|interrupted`), `status_reason`, `started_at`, `finished_at`,
 `environment`, `pricing`, `summary`, `iterations`. Each entry in `iterations` has `iteration`,
 `session_id`, `chunk`, `request_id`, `latency_ms`, `stop_reason`, `stop_details`, `reply`, `notes`,

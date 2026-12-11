@@ -112,7 +112,14 @@ into every experiment file. Newer models reject `budget_tokens`, and the SDK's d
 Requests are non-streaming. The reply is one sentence, and 16,000 tokens leaves room for thinking
 at any effort while staying within what the SDK allows without streaming. The task (summarize each
 passage in one sentence of at most 25 words) keeps output small and steady, so the input side,
-where caching acts, dominates the cost. The default effort, `low`, keeps thinking tokens and their
+where caching acts, dominates the cost.
+
+`REPLY_LIMIT=unbounded` swaps in a second system prompt without the length limit
+(`cache_modes.SYSTEM_PROMPT_TEMPLATES`). It exists to measure what the limit itself is worth: the
+limit shortens the visible reply, but at high effort most output tokens are thinking, which the
+prompt doesn't bound. Longer replies also grow the history, so they show up again as cache writes
+and reads. The `bounded` text is the original prompt, byte for byte, so its runs compare directly
+with the version-1 files in `data/`. The default effort, `low`, keeps thinking tokens and their
 run-to-run noise down.
 
 ### Chunks measured in characters
@@ -155,7 +162,8 @@ The recorder writes `<name>.json.tmp` and renames it over `<name>.json` when the
 every iteration, and at the finish. A crash or Ctrl-C therefore leaves valid JSON with every
 finished iteration. File names start with a UTC timestamp, encode the settings and end with a
 random run id, so they sort by time and two runs never collide. Readers check `schema_version` to
-detect a format change.
+detect a format change. Version 2 added the reply limit; the readers accept versions 1 and 2 and
+treat version-1 runs as `bounded`, which is what they were.
 
 ### Failure policy
 
@@ -189,9 +197,9 @@ a restricted `PATH`. No test reaches the network or needs a key.
 ### The report
 
 `cache-demo-report` uses the standard library only. It groups runs by model, effort, chunk size and
-requested iterations, and lists each group in the order none, 5m, 1h, miss. The "vs none" column
-divides by the latest completed `none` run in the group, and only for runs that completed as many
-iterations: a partial run costs less for the wrong reason. The report skips unrelated JSON files in
+requested iterations, and lists each group in the order none, 5m, 1h, miss, bounded before
+unbounded. The "vs none" column divides by the latest completed `none` run in the group with the
+same reply limit, and only for runs that completed as many iterations: a partial run costs less for the wrong reason. The report skips unrelated JSON files in
 `data/` with a warning.
 
 ### The graphs

@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -13,10 +14,10 @@ OPUS, SONNET, HAIKU = "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"
 
 
 def record(tmp_path, book, *, model=OPUS, effort="low", cache_ttl="none", costs=(0.01, 0.02),
-           status="completed", minutes=0, run_id=None):
+           status="completed", minutes=0, run_id=None, reply_limit="bounded"):
     """An experiment file whose iterations cost `costs` (USD) one after the other."""
     config = Config(api_key="sk-test", model=model, effort=effort, cache_ttl=cache_ttl,
-                    iterations=max(len(costs), 1), source_path=book,
+                    iterations=max(len(costs), 1), reply_limit=reply_limit, source_path=book,
                     data_dir=tmp_path / "data")
     recorder = ExperimentRecorder.start(config, request_settings={},
                                         started_at=T0 + timedelta(minutes=minutes), run_id=run_id)
@@ -24,10 +25,13 @@ def record(tmp_path, book, *, model=OPUS, effort="low", cache_ttl="none", costs=
         recorder.add_iteration({"iteration": number}, TokenUsage(input_tokens=100),
                                Cost(input=usd, no_cache_baseline=usd))
     recorder.finish(status)
+    return recorder.path
 
 
-def series(model=OPUS, effort="low", cache_ttl="none", status="completed", run_id="abc123"):
-    return Series(model=model, effort=effort, cache_ttl=cache_ttl, status=status,
+def series(model=OPUS, effort="low", cache_ttl="none", status="completed", run_id="abc123",
+           reply_limit="bounded"):
+    return Series(model=model, effort=effort, cache_ttl=cache_ttl, reply_limit=reply_limit,
+                  status=status,
                   started_at="2026-12-11T09:00:00Z",
                   experiment_id=f"20261211T090000Z_{model}_{effort}_{cache_ttl}_chunk1024_iter2_{run_id}",
                   iterations=(1, 2), cumulative_usd=(0.01, 0.03))
@@ -222,3 +226,41 @@ def test_help_names_the_output_folder(capsys, flag):
 
     assert exit_info.value.code == 0
     assert "images" in capsys.readouterr().out
+
+
+# Reply limits
+
+def test_the_reply_limit_is_read_from_the_file(tmp_path, book):
+    record(tmp_path, book, cache_ttl="1h", reply_limit="unbounded")
+
+    [run] = load_series(tmp_path / "data")[0]
+
+    assert run.reply_limit == "unbounded"
+
+
+def test_schema_1_files_are_read_as_bounded(tmp_path, book):
+    path = record(tmp_path, book)
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc["schema_version"] = 1
+    del doc["environment"]["reply_limit"]
+    path.write_text(json.dumps(doc), encoding="utf-8")
+
+    runs, skipped = load_series(tmp_path / "data")
+
+    assert skipped == []
+    assert runs[0].reply_limit == "bounded"
+
+
+def test_labels_mark_unbounded_runs_and_leave_bounded_ones_unchanged():
+    runs = [series(cache_ttl="1h"), series(cache_ttl="1h", reply_limit="unbounded")]
+
+    assert labels(runs) == [f"{OPUS}_low_1h", f"{OPUS}_low_1h_unbounded"]
+
+
+def test_unbounded_runs_are_drawn_with_markers():
+    figure = build_figure(
+        [series(cache_ttl="1h"), series(cache_ttl="1h", reply_limit="unbounded")], "Runs"
+    )
+
+    markers = {line.get_label(): line.get_marker() for line in figure.axes[0].get_lines()}
+    assert markers == {f"{OPUS}_low_1h": "None", f"{OPUS}_low_1h_unbounded": "o"}

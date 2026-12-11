@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -27,15 +28,16 @@ PER_ITERATION = {
 
 
 def record(tmp_path, book, cache_ttl, *, minutes=0, effort="low", iterations=2, completed=None,
-           status="completed", reason=None):
+           status="completed", reason=None, reply_limit="bounded"):
     config = Config(api_key="sk-test", effort=effort, cache_ttl=cache_ttl, iterations=iterations,
-                    source_path=book, data_dir=tmp_path / "data")
+                    reply_limit=reply_limit, source_path=book, data_dir=tmp_path / "data")
     recorder = ExperimentRecorder.start(config, request_settings={},
                                         started_at=T0 + timedelta(minutes=minutes))
     usage, cost = PER_ITERATION[cache_ttl]
     for number in range(1, (iterations if completed is None else completed) + 1):
         recorder.add_iteration({"iteration": number}, usage, cost)
     recorder.finish(status, reason)
+    return recorder.path
 
 
 def report(tmp_path, capsys, *args):
@@ -59,10 +61,10 @@ def test_rows_show_tokens_costs_savings_and_cost_relative_to_no_caching(tmp_path
     assert code == 0
     assert "claude-opus-5-5 | effort low | chunk 1,024 chars | 2 iterations" in out
     assert rows(out) == [
-        ["none", "completed", "2", "2,000", "0", "0", "0%", "0.0080", "0.0020", "0.0100", "0%", "1.00x"],
-        ["5m", "completed", "2", "2,000", "1,600", "380", "80%", "0.0023", "0.0020", "0.0043", "57%", "0.43x"],
-        ["1h", "completed", "2", "2,000", "1,600", "380", "80%", "0.0034", "0.0020", "0.0054", "46%", "0.54x"],
-        ["miss", "completed", "2", "2,000", "0", "1,980", "0%", "0.0159", "0.0020", "0.0179", "-79%", "1.79x"],
+        ["none", "bounded", "completed", "2", "2,000", "0", "0", "0%", "0.0080", "0.0020", "0.0100", "0%", "1.00x"],
+        ["5m", "bounded", "completed", "2", "2,000", "1,600", "380", "80%", "0.0023", "0.0020", "0.0043", "57%", "0.43x"],
+        ["1h", "bounded", "completed", "2", "2,000", "1,600", "380", "80%", "0.0034", "0.0020", "0.0054", "46%", "0.54x"],
+        ["miss", "bounded", "completed", "2", "2,000", "0", "1,980", "0%", "0.0159", "0.0020", "0.0179", "-79%", "1.79x"],
     ]
 
 
@@ -86,7 +88,7 @@ def test_only_runs_with_as_many_iterations_as_the_none_run_are_compared(tmp_path
     _, out, _ = report(tmp_path, capsys)
 
     stopped = rows(out)[1]
-    assert stopped[:3] == ["5m", "stopped", "1"]
+    assert stopped[:4] == ["5m", "bounded", "stopped", "1"]
     assert stopped[-1] == "-"
 
 
@@ -144,3 +146,33 @@ def test_help_explains_the_columns(capsys, flag):
 
     assert exit_info.value.code == 0
     assert "vs none" in capsys.readouterr().out
+
+
+def test_each_reply_limit_is_compared_with_the_none_run_of_the_same_reply_limit(
+    tmp_path, book, capsys
+):
+    record(tmp_path, book, "none")
+    record(tmp_path, book, "1h", minutes=1, reply_limit="unbounded")
+    record(tmp_path, book, "1h", minutes=2)
+
+    _, out, _ = report(tmp_path, capsys)
+
+    assert "reply" in out.splitlines()[1].split()
+    assert [(row[0], row[1], row[-1]) for row in rows(out)] == [
+        ("none", "bounded", "1.00x"),
+        ("1h", "bounded", "0.54x"),
+        ("1h", "unbounded", "-"),
+    ]
+
+
+def test_schema_1_files_count_as_bounded(tmp_path, book, capsys):
+    path = record(tmp_path, book, "none")
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc["schema_version"] = 1
+    del doc["environment"]["reply_limit"]
+    path.write_text(json.dumps(doc), encoding="utf-8")
+
+    _, out, err = report(tmp_path, capsys)
+
+    assert err == ""
+    assert rows(out)[0][:2] == ["none", "bounded"]

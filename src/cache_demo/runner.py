@@ -72,7 +72,9 @@ def run_experiment(
         with closing(iter_chunks(config.source_path, config.chunk_size)) as chunks:
             for number, chunk in zip(range(1, config.iterations + 1), chunks):
                 session_id = next(ids)
-                request = build_request(mode, session_id, history, chunk.text)
+                request = build_request(
+                    mode, session_id, history, chunk.text, config.reply_limit
+                )
                 started = clock()
                 message = client.messages.create(
                     model=config.model,

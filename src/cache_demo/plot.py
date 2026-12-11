@@ -1,9 +1,10 @@
 """Graphs of every experiment file: `uv run cache-demo-plot [DATA_DIR] [--out DIR]`.
 
 Each run becomes one line: the total USD it had spent after each iteration. One PNG per
-effort level, plus one with every run. A line's legend label is model_effort_cachemode.
-Color follows the model, shade the effort (darker is higher) and line style the cache
-mode, so a run looks the same in every graph it appears in.
+effort level, plus one with every run. A line's legend label is model_effort_cachemode,
+with _unbounded appended for runs whose replies had no length limit. Color follows the
+model, shade the effort (darker is higher) and line style the cache mode; unbounded runs
+get dot markers. A run looks the same in every graph it appears in.
 """
 
 from __future__ import annotations
@@ -19,8 +20,8 @@ from pathlib import Path
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter, NullFormatter
 
-from cache_demo.config import VALID_EFFORTS
-from cache_demo.report import MODE_ORDER
+from cache_demo.config import VALID_EFFORTS, VALID_REPLY_LIMITS
+from cache_demo.report import MODE_ORDER, READABLE_SCHEMAS
 
 FILE_PREFIX = "cumulative_cost"
 
@@ -39,12 +40,12 @@ TEXT, MUTED, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 LARGE_FIGURE_FROM = 13  # runs; bigger figures leave room for a long legend
 
 EPILOG = """\
-graphs (one line per run, legend label model_effort_cachemode):
+graphs (one line per run, legend label model_effort_cachemode[_unbounded]):
   cumulative_cost_<effort>.png   the runs at one effort level
   cumulative_cost_all.png        every run
   y: total USD spent after each iteration, on a log scale
   color = model, shade = effort (darker is higher), line style = cache mode
-  (solid none, dash-dot 5m, dashed 1h, dotted miss)
+  (solid none, dash-dot 5m, dashed 1h, dotted miss); dots mark unbounded replies
 """
 
 
@@ -53,6 +54,7 @@ class Series:
     model: str
     effort: str
     cache_ttl: str
+    reply_limit: str
     status: str
     started_at: str
     experiment_id: str
@@ -61,7 +63,9 @@ class Series:
 
     @property
     def settings(self) -> str:
-        return f"{self.model}_{self.effort}_{self.cache_ttl}"
+        text = f"{self.model}_{self.effort}_{self.cache_ttl}"
+        # Bounded runs keep the label they had before reply limits existed.
+        return text if self.reply_limit == "bounded" else f"{text}_{self.reply_limit}"
 
     @property
     def run_id(self) -> str:
@@ -112,14 +116,16 @@ def load_series(data_dir: Path) -> tuple[list[Series], list[str]]:
 
 def _read_series(path: Path) -> Series:
     doc = json.loads(path.read_text(encoding="utf-8"))
-    if doc.get("schema_version") != 1:
-        raise ValueError(f"schema_version {doc.get('schema_version')!r}")
+    version = doc.get("schema_version")
+    if version not in READABLE_SCHEMAS:
+        raise ValueError(f"schema_version {version!r}")
     env = doc["environment"]
     iterations = doc["iterations"]
     return Series(
         model=env["model"],
         effort=env["effort"],
         cache_ttl=env["cache_ttl"],
+        reply_limit=env["reply_limit"] if version >= 2 else "bounded",
         status=doc["status"],
         started_at=doc["started_at"],
         experiment_id=doc["experiment_id"],
@@ -172,8 +178,9 @@ def build_figure(runs: Sequence[Series], title: str) -> Figure:
     axes = figure.add_subplot()
     for run, name in zip(runs, labels(runs)):
         color, linestyle = style(run)
+        marker = None if run.reply_limit == "bounded" else "o"
         axes.plot(run.iterations, run.cumulative_usd, label=name, color=color,
-                  linestyle=linestyle, linewidth=1.5)
+                  linestyle=linestyle, linewidth=1.5, marker=marker, markersize=3)
 
     axes.set_yscale("log")
     axes.yaxis.set_major_formatter(FuncFormatter(_dollars))
@@ -215,12 +222,13 @@ def _rank(value: str, order: Sequence[str]) -> int:
     return order.index(value) if value in order else len(order)
 
 
-def _legend_order(run: Series) -> tuple[int, str, int, int, str]:
+def _legend_order(run: Series) -> tuple[int, str, int, int, int, str]:
     return (
         _rank(_family(run.model), list(EFFORT_SHADES)),
         run.model,
         _rank(run.effort, VALID_EFFORTS),
         _rank(run.cache_ttl, MODE_ORDER),
+        _rank(run.reply_limit, VALID_REPLY_LIMITS),
         run.started_at,
     )
 

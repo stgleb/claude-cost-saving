@@ -23,7 +23,7 @@ from typing import Any
 import anthropic
 
 from cache_demo import __version__
-from cache_demo.cache_modes import HISTORY_POLICY, SYSTEM_PROMPT_TEMPLATE, CacheMode
+from cache_demo.cache_modes import HISTORY_POLICY, SYSTEM_PROMPT_TEMPLATES, CacheMode
 from cache_demo.config import Config
 from cache_demo.pricing import (
     PRICING,
@@ -34,7 +34,8 @@ from cache_demo.pricing import (
     TokenUsage,
 )
 
-SCHEMA_VERSION = 1
+# 2 added environment.reply_limit and the reply limit in the experiment id.
+SCHEMA_VERSION = 2
 FINISHED_STATUSES = ("completed", "stopped", "failed", "interrupted")
 
 
@@ -68,6 +69,7 @@ class ExperimentRecorder:
                 config.model,
                 config.effort,
                 config.cache_ttl,
+                config.reply_limit,
                 f"chunk{config.chunk_size}",
                 f"iter{config.iterations}",
                 run_id or secrets.token_hex(3),
@@ -146,7 +148,8 @@ def _timestamp(moment: datetime) -> str:
 def _describe(config: Config) -> str:
     return (
         f"Prompt-caching experiment on {config.model} (effort={config.effort}), "
-        f"cache_ttl={config.cache_ttl}, chunk_size={config.chunk_size} characters, "
+        f"cache_ttl={config.cache_ttl}, reply_limit={config.reply_limit}, "
+        f"chunk_size={config.chunk_size} characters, "
         f"{config.iterations} iterations over {config.source_path.name}. Each iteration appends "
         "the next chunk of the text to one growing conversation, sends it, and records that "
         "request's token usage and USD cost plus the running session totals."
@@ -160,6 +163,7 @@ def _environment(config: Config, request_settings: Mapping[str, Any]) -> dict[st
         "effort": config.effort,
         "cache_ttl": config.cache_ttl,
         "cache_mode_explanation": CacheMode(config.cache_ttl).explanation,
+        "reply_limit": config.reply_limit,
         "chunk_size": config.chunk_size,
         "chunk_unit": "characters",
         "iterations_requested": config.iterations,
@@ -167,7 +171,7 @@ def _environment(config: Config, request_settings: Mapping[str, Any]) -> dict[st
         "source_file": config.source_path.name,
         "source_chars": len(source.decode("utf-8")),
         "source_sha256": hashlib.sha256(source).hexdigest(),
-        "system_prompt_template": SYSTEM_PROMPT_TEMPLATE,
+        "system_prompt_template": SYSTEM_PROMPT_TEMPLATES[config.reply_limit],
         "history_policy": HISTORY_POLICY,
         "cache_demo_version": __version__,
         "anthropic_sdk_version": anthropic.__version__,

@@ -20,6 +20,7 @@ from cache_demo.config import (
     DEFAULT_EFFORT,
     DEFAULT_ITERATIONS,
     DEFAULT_MODEL,
+    DEFAULT_REPLY_LIMIT,
     DEFAULT_SOURCE_PATH,
     VALID_EFFORTS,
     Config,
@@ -46,6 +47,9 @@ environment variables:
                              every iteration, so every request misses the cache
   CHUNK_SIZE         characters of the book added per iteration (default: {DEFAULT_CHUNK_SIZE})
   ITERATIONS         requests in the conversation (default: {DEFAULT_ITERATIONS})
+  REPLY_LIMIT        reply length the system prompt asks for (default: {DEFAULT_REPLY_LIMIT}):
+                       bounded    one sentence of at most 25 words
+                       unbounded  a summary, with no length limit
 
 Reads {DEFAULT_SOURCE_PATH} and writes {DEFAULT_DATA_DIR}/<experiment>.json in the current
 directory, so run it from the repository root. Every run calls the API and costs money.
@@ -88,7 +92,7 @@ def main(
 
     client = make_client(config.api_key)
     recorder = ExperimentRecorder.start(config, request_settings=REQUEST_SETTINGS)
-    print(_header(config, recorder.path), flush=True)
+    print(format_header(config, recorder.path), flush=True)
     outcome = run_experiment(
         config,
         client,
@@ -146,10 +150,12 @@ def _percent(part: float, whole: float) -> int:
     return round(100 * part / whole) if whole else 0
 
 
-def _header(config: Config, path: Path) -> str:
+def format_header(config: Config, path: Path) -> str:
+    """The settings, what the cache mode does, and where the run is saved."""
     settings = (
         f"cache-demo: {config.model} | effort {config.effort} | cache_ttl {config.cache_ttl}"
-        f" | chunk {config.chunk_size:,} chars | {config.iterations} iterations"
+        f" | reply {config.reply_limit} | chunk {config.chunk_size:,} chars"
+        f" | {config.iterations} iterations"
     )
     explanation = textwrap.fill(
         CacheMode(config.cache_ttl).explanation,

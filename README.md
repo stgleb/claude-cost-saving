@@ -60,6 +60,7 @@ once, before any API call, and the command exits with code 2.
 | `CACHE_TTL` | `5m` | `none`, `5m`, `1h`, `miss` (case-insensitive) |
 | `CHUNK_SIZE` | `1024` | characters of the book added per iteration, at least 1 |
 | `ITERATIONS` | `10` | requests in the conversation, at least 1 |
+| `REPLY_LIMIT` | `bounded` | `bounded` (one sentence of at most 25 words) or `unbounded` (a summary with no length limit) |
 
 Run `cache-demo` from the repository root: it reads `alice_in_wonderland.txt` and writes to
 `data/` relative to the current directory.
@@ -67,7 +68,9 @@ Run `cache-demo` from the repository root: it reads `alice_in_wonderland.txt` an
 ## What a run does
 
 Iteration *n* appends the book's *n*-th chunk as a new user message and sends the whole
-conversation, with adaptive thinking and the chosen effort, asking for a one-sentence summary. The
+conversation, with adaptive thinking and the chosen effort, asking for a summary: one sentence of
+at most 25 words, or of any length with `REPLY_LIMIT=unbounded`. The limit applies to the reply's
+text only; thinking is set by the effort. The
 reply's text is appended to the conversation for the next iteration; thinking blocks are never
 sent back, in any mode. In the cached modes the only cache marker is on the newest message, so each
 request reads what the previous one cached and writes only the new tokens.
@@ -117,14 +120,15 @@ Each iteration prints one line. For example (illustrative numbers):
 `session` is the running total, and `saved` is the running saving against the no-cache baseline
 (negative when caching costs more).
 
-Each run writes `data/<UTC time>_<model>_<effort>_<ttl>_chunk<N>_iter<N>_<run id>.json` and
-rewrites it after every iteration, so an interrupted run still leaves valid JSON. The file holds:
+Each run writes `data/<UTC time>_<model>_<effort>_<ttl>_<reply limit>_chunk<N>_iter<N>_<run id>.json`
+and rewrites it after every iteration, so an interrupted run still leaves valid JSON. The file
+(`schema_version` 2) holds:
 
 - `description`, `status` (`running`, `completed`, `stopped`, `failed` or `interrupted`) and
   `status_reason`
-- `environment`: model, effort, chunk size, cache mode and its explanation, request settings, the
-  source file's name, length and SHA-256, the system prompt template, the history policy, and
-  library versions
+- `environment`: model, effort, chunk size, cache mode and its explanation, reply limit, request
+  settings, the source file's name, length and SHA-256, the system prompt template used, the history
+  policy, and library versions
 - `pricing`: the price row used, with its source and date
 - `iterations`: for each request, the session id, chunk offsets and preview, request id, latency,
   stop reason, reply, normalized and raw usage, cost, cache hit ratio, notes, and running session
@@ -132,17 +136,22 @@ rewrites it after every iteration, so an interrupted run still leaves valid JSON
 - `summary`: token and cost totals, the saving against the baseline, and the overall cache hit
   ratio
 
+Files written before `REPLY_LIMIT` existed have `schema_version` 1, no reply limit in their name or
+environment, and count as `bounded`; the report and the graphs read both versions.
+
 `uv run cache-demo-report` groups runs that share a model, effort, chunk size and iteration count,
-and lists the modes in the order none, 5m, 1h, miss. Each row shows tokens, cache hit ratio,
-input, output and total cost, the saving against the run's own baseline, and the cost relative to
-the group's `none` run. `cache-demo-report --help` explains every column.
+and lists the modes in the order none, 5m, 1h, miss, bounded before unbounded. Each row shows the
+reply limit, tokens, cache hit ratio, input, output and total cost, the saving against the run's
+own baseline, and the cost relative to the group's `none` run with the same reply limit.
+`cache-demo-report --help` explains every column.
 
 `uv run cache-demo-plot` draws the same runs as graphs: each run is one line showing the total
 it had spent after each iteration. It writes one PNG per effort level
 (`images/cumulative_cost_<effort>.png`) and one with every run
 (`images/cumulative_cost_all.png`). The legend labels each line `model_effort_cachemode`, for
-example `claude-opus-5-5_high_1h`. Color shows the model, shade the effort (darker is higher)
-and line style the cache mode (solid `none`, dash-dot `5m`, dashed `1h`, dotted `miss`). The
+example `claude-opus-5-5_high_1h`, with `_unbounded` appended for unbounded runs. Color shows the
+model, shade the effort (darker is higher) and line style the cache mode (solid `none`, dash-dot
+`5m`, dashed `1h`, dotted `miss`); unbounded runs are drawn with dots. The
 cost axis is logarithmic, because the runs in `data/` span about 400x. Pass a different folder
 as the first argument, or `--out DIR` to write the PNGs somewhere else.
 

@@ -78,6 +78,13 @@ unless asked.
 
 ### Added
 
+- `REPLY_LIMIT` (`bounded` by default, or `unbounded`) picks the system prompt. `bounded` is the
+  original one-sentence, 25-word prompt, byte for byte; `unbounded` drops the length limit. Files
+  move to `schema_version` 2: `environment.reply_limit`, the template actually used, and the reply
+  limit in the file name. `cache-demo-report` gains a `reply` column and compares each run with the
+  `none` run of the same reply limit; `cache-demo-plot` appends `_unbounded` to those labels and
+  draws them with dots. Both still read version-1 files, as `bounded`.
+
 - The runner flags cache misses. In `5m` and `1h` mode, a request that reads fewer tokens than
   the previous request read and wrote carries a `cache miss at iteration N: …` note. With
   `run_experiment(..., require_cache_hits=True)` that miss stops the run instead, and so does a
