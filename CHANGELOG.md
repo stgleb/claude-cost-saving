@@ -11,7 +11,7 @@ Update this section whenever the state below changes.
 ### Resuming
 
 1. Read `CLAUDE.md`, which imports `AGENTS.md`.
-2. Run `uv sync` and `uv run pytest`; expect 131 passed, offline, in about 3 seconds.
+2. Run `uv sync` and `uv run pytest`; expect 166 passed, offline, in about 3 seconds.
 3. Check `git log --oneline` and `git status` against the state below.
 4. Read "Waiting on the project owner" before doing anything that costs money or leaves this
    machine.
@@ -21,6 +21,7 @@ Update this section whenever the state below changes.
 - Version 0.1.0 on `main`, pushed to `origin` (GitHub) on 2026-12-11. `main` tracks
   `origin/main`.
 - Every planned piece exists: the `cache-demo` command, `cache-demo-report`, `cache-demo-plot`,
+  `cache-demo-reply-limit` (on branch `reply-limit-driver`, not yet run for real),
   `scripts/run_all_modes.sh`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `architecture.md` and this
   file.
 - `images/` holds the six graphs `cache-demo-plot` draws from `data/`. Rerun it after new paid
@@ -38,6 +39,11 @@ Update this section whenever the state below changes.
 go-ahead, and never open `.env`. `findings.md` ends with the open questions. The README's ranking
 still waits on `5m`: `scripts/run_all_modes.sh` with the defaults (about $0.35 to $0.50) would
 measure it. Total cost should rank 5m < 1h < none < miss.
+
+**A first `cache-demo-reply-limit` run.** Nobody has run it against the API. With Opus 5.5, 20
+iterations and the 1,470-character default chunk, estimate about $2 for the pair at effort `max`
+and about $0.40 at `high`; thinking varies from run to run. The shell exports `CLAUDE_EFFORT`,
+which wins over `.env`.
 
 ### Known issues
 
@@ -77,6 +83,12 @@ unless asked.
 ## [Unreleased]
 
 ### Added
+
+- `cache-demo-reply-limit` (`reply_limit.py`): the same conversation twice, `bounded` then
+  `unbounded` replies, under a forced 1-hour cache with `require_cache_hits=True`, then a
+  side-by-side table (words per reply, output tokens per request, cache reads and writes, costs)
+  and the unbounded/bounded ratios. `CHUNK_SIZE` defaults to 1,470 so the first request can be
+  cached. The unbounded run is skipped if the bounded one doesn't complete.
 
 - `REPLY_LIMIT` (`bounded` by default, or `unbounded`) picks the system prompt. `bounded` is the
   original one-sentence, 25-word prompt, byte for byte; `unbounded` drops the length limit. Files

@@ -41,6 +41,7 @@ already exports `ANTHROPIC_API_KEY`, that key is used and billed, not the one in
 ```bash
 CACHE_TTL=miss uv run --env-file .env cache-demo   # a variable set like this wins over .env
 scripts/run_all_modes.sh                           # none, 5m, 1h and miss in turn, then the report
+uv run --env-file .env cache-demo-reply-limit      # bounded vs unbounded replies, 1h cache, two runs
 uv run cache-demo-report                           # compare every experiment in data/
 uv run cache-demo-plot                             # draw them as graphs in images/
 uv run cache-demo --help                           # every setting; makes no API call
@@ -169,6 +170,23 @@ are read back only once or twice, so with very few iterations (3, say) `1h` cost
 `findings.md` has the measured results of 36 runs at 20 iterations. `1h` cost 0.28x–0.89x of
 `none` and `miss` 1.27x–1.96x. Caching discounts only the prompt, so the more the model thinks, the
 closer both ratios get to 1x.
+
+## Bounded vs unbounded replies
+
+`uv run --env-file .env cache-demo-reply-limit` asks whether the reply limit in the system prompt
+saves money. It makes two paid runs with the same settings: first `REPLY_LIMIT=bounded` (one
+sentence of at most 25 words), then `unbounded` (a summary of any length). The limit applies to the
+visible reply only; thinking still follows `CLAUDE_EFFORT`.
+
+Both runs use the 1-hour cache, whatever `CACHE_TTL` says, and every request must hit it. The first
+request must write the cache, and each later request must read everything the previous one read or
+wrote. A miss stops the run, and if the bounded run doesn't complete, the unbounded run is skipped.
+The first request needs at least the model's minimum cacheable length (512 tokens on the 5.5
+models), so `CHUNK_SIZE` defaults to 1,470 characters here instead of 1,024.
+
+Each run is saved to `data/` like any other, and the command ends with a side-by-side table: words
+per reply, output tokens per request (thinking included), cache reads and writes, and input, output
+and total cost, followed by the unbounded/bounded ratios. Exit codes are the same as `cache-demo`'s.
 
 ## Rough cost
 

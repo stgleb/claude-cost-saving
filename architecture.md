@@ -41,13 +41,14 @@ report.main:  data/*.json  ->  one comparison table per group of settings
 
 | Module | Job | Side effects |
 |---|---|---|
-| `config.py` | reads and validates the six settings; reports every problem in one `ConfigError` | none |
+| `config.py` | reads and validates the seven settings; reports every problem in one `ConfigError` | none |
 | `chunks.py` | splits the book into fixed-size character chunks with offsets | reads the book |
 | `pricing.py` | price table, usage normalization, cost and no-cache baseline | none |
 | `cache_modes.py` | the four modes, the system prompt, history entries, request building | random session ids |
 | `recorder.py` | the experiment document, running totals, atomic saves | reads the book for its fingerprint; writes `data/` |
 | `runner.py` | the iteration loop and the failure policy | calls the client it receives |
 | `cli.py` | wires the real dependencies, prints progress, maps outcomes to exit codes | reads the environment; prints |
+| `reply_limit.py` | runs the bounded and unbounded variants under a 1h cache and compares them | reads the environment; prints |
 | `report.py` | the comparison table over saved experiments, standard library only | reads `data/` |
 | `plot.py` | running-cost graphs over saved experiments, one per effort and one with every run | reads `data/`; writes `images/` |
 
@@ -228,6 +229,26 @@ no iterations.
 exits 1 doesn't end the sweep, so the report can still show it. Exit 2 (bad settings) or 130
 (Ctrl-C) stops it at once, since later runs would fail the same way or the user wants out. The
 script sticks to constructs that work in macOS's bash 3.2.
+
+### The reply-limit driver
+
+`cache-demo-reply-limit` runs the conversation twice through the same `run_experiment`, changing
+only `REPLY_LIMIT`, so the two runs differ in the system prompt alone. It is a Python command
+rather than a script like `run_all_modes.sh` because it has to switch on `require_cache_hits` and
+read both saved files back for the comparison.
+
+- **1-hour cache, forced.** `CACHE_TTL` is overwritten before `load_config`, so a value in `.env`
+  can't turn the comparison into something else. The two variants have different system prompts,
+  so each run builds and reads its own cache; they never share one.
+- **Every request must hit.** The runner's cache-miss check compares each request's cache reads
+  with the previous request's reads plus writes, which matched every `1h` run in `data/`. In
+  `cache-demo` a miss is a note; here it stops the run, because a run with a miss no longer
+  measures the reply limit alone. The first request can't read anything, so it must write instead.
+- **A larger default chunk.** At 1,024 characters the first request is about 480 tokens, under
+  the 512-token minimum, so it caches nothing and the second request has nothing to read. The
+  chunk-1470 runs in `data/` started at about 650 tokens and cached from the first request.
+- **Bounded first, and only then unbounded.** If the bounded run stops or fails, the unbounded
+  run would have nothing to compare with, so it is skipped and the exit code says why.
 
 ## What the numbers should show
 

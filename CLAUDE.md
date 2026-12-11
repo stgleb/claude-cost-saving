@@ -3,8 +3,8 @@
 ## Claude Code notes
 
 - Before a paid run, tell the user the settings and the expected cost and wait for their go-ahead.
-  `uv run pytest`, `uv run cache-demo --help`, `uv run cache-demo-report` and
-  `uv run cache-demo-plot` are free to run.
+  `uv run pytest`, `uv run cache-demo --help`, `uv run cache-demo-reply-limit --help`,
+  `uv run cache-demo-report` and `uv run cache-demo-plot` are free to run.
 - Don't open `.env` with Read, `cat` or `grep`: it holds the user's API key. Check that it exists
   with `test -f .env`.
 - Before changing request, caching or pricing code, load the `claude-api` skill and check SDK

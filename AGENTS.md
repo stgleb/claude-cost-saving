@@ -28,9 +28,11 @@ cp .env.example .env                             # the user then adds their own 
 uv run --env-file .env cache-demo                # PAID: one run (default CACHE_TTL=5m)
 CACHE_TTL=none uv run --env-file .env cache-demo # PAID: values set in the environment win over .env
 scripts/run_all_modes.sh                         # PAID: none, 5m, 1h, miss in turn, then the report
+uv run --env-file .env cache-demo-reply-limit    # PAID: two 1h runs, bounded then unbounded replies
+uv run cache-demo-reply-limit --help             # what it fixes and ignores; no API call
 ```
 
-Exit codes of `cache-demo`: 0 completed, 1 stopped (refusal or reply without text) or failed (API
+Exit codes of `cache-demo` (and `cache-demo-reply-limit`): 0 completed, 1 stopped (refusal or reply without text) or failed (API
 error), 2 configuration error (nothing was sent), 130 interrupted.
 
 ## Rules
@@ -87,12 +89,15 @@ src/cache_demo/
   pricing.py      PRICING (USD per million tokens), TokenUsage.from_api(), Cost, compute_cost()
                   (also the no-cache baseline and Claude Haiku 5.5's long-prompt tier)
   cache_modes.py  CacheMode (write TTL, cache_control marker, session-id rotation, explanation),
-                  SYSTEM_PROMPT_TEMPLATE, HISTORY_POLICY, build_request()
+                  SYSTEM_PROMPT_TEMPLATES (bounded, unbounded), HISTORY_POLICY,
+                  build_request()
   recorder.py     ExperimentRecorder: start() creates data/<id>.json, add_iteration() adds usage,
                   cost and running totals, finish() records the outcome; atomic rewrite each time
   runner.py       run_experiment(): the iteration loop, REQUEST_SETTINGS, stop/fail/interrupt
-                  handling, per-iteration notes
+                  handling, per-iteration notes, cache-miss check (require_cache_hits stops)
   cli.py          cache-demo: settings -> client -> recorder -> runner; console output; exit codes
+  reply_limit.py  cache-demo-reply-limit: the same run twice, bounded then unbounded, CACHE_TTL
+                  forced to 1h, require_cache_hits=True, CHUNK_SIZE default 1470; side-by-side table
   report.py       cache-demo-report: groups runs and prints the comparison table (stdlib only)
   plot.py         cache-demo-plot: running cost per iteration, one PNG per effort plus one with
                   every run; legend model_effort_cachemode, color = model, shade = effort,
