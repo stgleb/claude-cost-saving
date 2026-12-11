@@ -1,0 +1,55 @@
+tests/test_plot.py
+  s_741046c95f7165::t_98a218cd2000a2 1,17,20,28,31-34,229-266
+src/cache_demo/recorder.py
+  s_741046c95f7165::t_3420ef908d1436 26,37-38,72,151-152,166,174
+tests/test_runner.py
+  s_741046c95f7165::t_ba86e249ad2bc5 307-318
+src/cache_demo/report.py
+  s_741046c95f7165::t_a60b80db6d468b 148-152
+  s_741046c95f7165::t_e778ce566e6822 4-5,18-19,21-22,24,28,35-36,48,102-104,116,138,140-142,147,155-156,159-165,180,195-199,203
+  s_741046c95f7165::t_6e9ae21462ea04 153-154
+tests/test_cli.py
+  s_741046c95f7165::t_a60b80db6d468b 10,16,41-42,155-166
+src/cache_demo/cli.py
+  s_741046c95f7165::t_d4c35d92349b70 23,50-52,95,153-154,157-158
+tests/test_config.py
+  s_741046c95f7165::t_ba86e249ad2bc5 19,33,38,56,61-62,151-163
+src/cache_demo/plot.py
+  s_741046c95f7165::t_e778ce566e6822 4-7,23-24,43,48,57,66-68,119-121,128,181,183,225,231
+src/cache_demo/cache_modes.py
+  s_741046c95f7165::t_3420ef908d1436 16,22-32,115-116,134-138,145
+tests/test_cache_modes.py
+  s_741046c95f7165::t_ba86e249ad2bc5 9-10,18,140-178
+src/cache_demo/config.py
+  s_741046c95f7165::t_3420ef908d1436 15,22,39,82-87,98
+src/cache_demo/runner.py
+  s_741046c95f7165::t_3420ef908d1436 75-77
+tests/test_report.py
+  s_741046c95f7165::t_98a218cd2000a2 1,31,33,40,64-67,91,149-178
+tests/test_recorder.py
+  s_741046c95f7165::t_ba86e249ad2bc5 7,37,52,57-58,87-88,170-182
+AGENTS.md
+  s_741046c95f7165::t_0ef0cc3492d280 43-44,75,110-113
+CHANGELOG.md
+  s_741046c95f7165::t_e62f72155d7ede 81-87
+README.md
+  s_741046c95f7165::t_d4d55aed3df015 63,71-73,123-125,129-131,139-141,143-146,152-154
+architecture.md
+  s_741046c95f7165::t_df1bf9857a6d85 115-122,165-166,200-202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4bf724b360e588fadb1210f74cf07d295fe39b05",
+  "prompts": {},
+  "sessions": {
+    "s_741046c95f7165": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c4a54306-1439-4179-9308-94c42ed9daea",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
