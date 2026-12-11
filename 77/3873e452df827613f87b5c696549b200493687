@@ -1,0 +1,21 @@
+src/cache_demo/chunks.py
+  s_ab17dde84f4771::t_accacdd1910725 1-32
+tests/test_chunks.py
+  s_ab17dde84f4771::t_e6c4a913dd88d6 1-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "773873e452df827613f87b5c696549b200493687",
+  "prompts": {},
+  "sessions": {
+    "s_ab17dde84f4771": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3dc45e28-191e-4811-b974-6ae02547f82e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
