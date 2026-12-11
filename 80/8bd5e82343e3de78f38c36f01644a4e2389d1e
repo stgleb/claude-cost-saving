@@ -1,0 +1,21 @@
+scripts/run_all_modes.sh
+  s_ab17dde84f4771::t_6d114477a87ccf 1-33
+tests/test_run_all_modes.py
+  s_ab17dde84f4771::t_f97dd7f6520794 1-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "808bd5e82343e3de78f38c36f01644a4e2389d1e",
+  "prompts": {},
+  "sessions": {
+    "s_ab17dde84f4771": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3dc45e28-191e-4811-b974-6ae02547f82e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
