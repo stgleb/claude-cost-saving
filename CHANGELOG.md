@@ -1,0 +1,172 @@
+# Changelog
+
+This file records what changed and why. It opens with a hand-off for whoever picks up the work
+next, human or agent. `AGENTS.md` lists the commands and rules, and `architecture.md` explains the
+design.
+
+## Hand-off (2026-12-11)
+
+Update this section whenever the state below changes.
+
+### Resuming
+
+1. Read `CLAUDE.md`, which imports `AGENTS.md`.
+2. Run `uv sync` and `uv run pytest`; expect 109 passed, offline, in about 2 seconds.
+3. Check `git log --oneline` and `git status` against the state below.
+4. Read "Waiting on the project owner" before doing anything that costs money or leaves this
+   machine.
+
+### State
+
+- Version 0.1.0, all on `main`. Nothing pushed: `origin` points to GitHub, and `main` has no
+  upstream yet.
+- Every planned piece exists: the `cache-demo` command, `cache-demo-report`,
+  `scripts/run_all_modes.sh`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `architecture.md` and this
+  file.
+- No real API call has run yet, and `data/` holds only `.gitkeep`. The README's cost figures and
+  the expected ranking are estimates until a paid run confirms them.
+
+### Waiting on the project owner
+
+Do neither without the owner's explicit go-ahead.
+
+1. **Push or keep local.** Pushing `main` to `origin` is the only integration step left; the work
+   never had a feature branch.
+2. **A paid smoke test.** It needs the owner's key in `.env`, and you must never open that file.
+   Suggested order, with what each step should show:
+   - `ITERATIONS=3 uv run --env-file .env cache-demo` (`5m`, about $0.01 to $0.02). Iteration 1
+     carries the note `no cache activity: prompt N tokens < model minimum 512`, iteration 2 writes
+     to the cache, and iteration 3 reads from it.
+   - `CACHE_TTL=miss ITERATIONS=3 uv run --env-file .env cache-demo`. Iterations 2 and 3 write
+     close to their whole prompt at the 1-hour rate and read nothing.
+   - `scripts/run_all_modes.sh` (about $0.30 to $0.60). Total cost should rank
+     5m < 1h < none < miss.
+
+   Afterwards, compare the results with the README's estimates and correct the README where they
+   differ.
+
+### Known issues
+
+The final review found these minor issues. The owner decides whether to fix them, so don't fix one
+unless asked.
+
+- A `CHUNK_SIZE` from 1 to 48 can cut whitespace-only passages out of this book. The API probably
+  rejects those with a 400, so the run fails partway. Possible fix: wrap each passage in a fixed
+  label such as `Passage {n}:`, or set a minimum chunk size.
+- SIGTERM and SIGHUP (`kill`, closing the terminal) end the process before it finishes the file,
+  which then says `running` forever. The README sentence "Whatever happens, the experiment file
+  records it" claims more than the code does.
+- The README says iteration 1 carries a note in every mode; the runner adds that note only in the
+  cached modes.
+- Nothing flags a cached run that reads 0 tokens after the previous request wrote some.
+- `load_config` accepts any effort for any model, so `xhigh` on `claude-opus-4-6` or
+  `claude-sonnet-4-6` fails on the first request.
+- No test sends a request through the real SDK, because `FakeMessages.create` accepts any keyword.
+  A test that drives `anthropic.Anthropic` through an `httpx2.MockTransport` would catch SDK
+  parameter changes and check the byte-stable prefix end to end.
+- The README never says when 1-hour caching pays off: when requests arrive more than 5 minutes
+  apart.
+
+### Rules that keep the experiment valid
+
+`AGENTS.md` has the full list. These are the easiest to break:
+
+- Ask before any paid run. Never read, print or commit `.env`.
+- In the cached modes, request *n* must be a byte-for-byte prefix of request *n+1*. Only `miss`
+  changes anything, and only the session id on the first line of the system prompt.
+- One `cache_control` marker per request, on the newest user block. Never replay thinking blocks.
+- Copy prices from the pricing page and update `PRICING_AS_OF`. Bump `SCHEMA_VERSION` whenever the
+  experiment file changes.
+
+## [0.1.0] - 2026-12-11
+
+The first version, built from an approved plan, test-first, one logical change per commit.
+
+### Added
+
+- `3d292dd` The source text, `alice_in_wonderland.txt` (148,574 characters), as provided.
+- `89a87a0` A uv project on Python 3.12 with `anthropic>=2.20,<3` and pytest. `.env.example` ships
+  with an empty key so the settings check catches a missing one, and `.gitignore` keeps `.env` out
+  of git.
+- `5fe0cff` Settings from environment variables (`config.py`). Every problem shows up in one error
+  before any request goes out, blank values mean "use the default", and the key stays out of
+  `repr`.
+- `773873e` A reader that yields fixed-size character chunks with their offsets (`chunks.py`), so
+  each record can say which part of the book its request carried.
+- `a9b0018` The price table and cost calculation (`pricing.py`): rates per model, minimum cacheable
+  lengths, the split between 5-minute and 1-hour writes, Claude Haiku 5.5's long-prompt tier, and a
+  no-cache baseline for every request.
+- `53495cf` The four cache modes and request building (`cache_modes.py`). One marker sits on the
+  newest user block. The session id on the system prompt's first line stays fixed for a run, or
+  changes with every request in `miss`.
+- `5e971e2` Self-contained experiment files (`recorder.py`), rewritten atomically after every
+  iteration so an interrupted run still leaves valid JSON.
+- `2da47db` The run loop and the `cache-demo` command (`runner.py`, `cli.py`, `python -m
+  cache_demo`): adaptive thinking with the chosen effort, text-only history, one console line per
+  iteration, and exit codes 0, 1, 2 and 130.
+- `cafaf45` `cache-demo-report`, a comparison table grouped by settings, with the modes in the
+  order none, 5m, 1h, miss.
+- `808bd5e` `scripts/run_all_modes.sh`, which runs all four modes with the same settings and then
+  the report.
+- `e0143c5` `README.md`: the modes, quickstart, settings, cost math, how to read the results, and a
+  cost estimate.
+- `a3ac214` `AGENTS.md` and `CLAUDE.md`, so coding agents know the commands and the rules.
+- `ce966fb` `architecture.md`, explaining the design choices.
+- This changelog, with the hand-off above.
+
+### Fixed
+
+- `3de9c1a` uv's `--env-file` never overrides a variable the shell already sets, even an empty one.
+  An exported `ANTHROPIC_API_KEY` therefore wins over the key in `.env` and gets billed, and an
+  exported empty one produced a "not set" error although `.env` held a key. The missing-key error,
+  `README.md` and `AGENTS.md` now explain the precedence.
+
+### Decisions
+
+The project owner made these:
+
+- Python with uv.
+- Three extras beyond the core request: the comparison report, the run-all-modes script and the
+  README.
+- A refusal gets recorded and stops the run. No server-side fallback.
+- `miss` writes with the 1-hour TTL, so every miss pays the 2x write price.
+- Commits go straight to `main`, one logical change each.
+
+Made during implementation, each with its reason and its cost if wrong:
+
+| Decision | Reason | Cost if wrong |
+|---|---|---|
+| `load_config` takes the known model ids as a parameter | config landed before the price table; the CLI passes `PRICING.keys()` | none |
+| An unexpected exception marks the file `failed`, then re-raises | a crashed run must not stay `running` | a crash reads as `failed` |
+| Exit codes: failed 1, interrupted 130 | the plan named only stopped (1) and bad settings (2); 130 is the Ctrl-C convention | scripts expecting other codes need changes |
+| A missing book exits 2 with "run it from the repository root" | paths are relative to the working directory | none |
+| The client receives the validated, whitespace-trimmed key | the SDK's own lookup would read the raw variable | none |
+| Blank text blocks stay out of replayed replies | the API rejects empty text blocks | none |
+| "vs none" divides by the latest completed `none` run in the group, for runs with as many iterations | repeated sweeps share a group; partial runs aren't comparable | a different reference run |
+| The report takes an optional folder, exits 1 when it finds no runs, and skips unrelated JSON | works on other folders; fails clearly in scripts | none |
+| The sweep passes `--env-file .env` to uv instead of sourcing the file | one `.env` parser everywhere; each run's `CACHE_TTL` still wins (checked) | none |
+| A run exiting 1 doesn't end the sweep; exit 2 or 130 does | one transient failure shouldn't cost the rest of the comparison | a sweep with a failing mode still pays for the others |
+| CLI and sweep-script tests get their own files; the script runs against a stub `uv` | one test file per module; tests stay offline | none |
+| The README quotes $0.30 to $0.60 per sweep, where the plan said $0.35 to $0.60 | a token model puts the low end near $0.29 | the low end is off by a few cents |
+| The final review ran on Opus | the request to Fable hit a quota limit (429) | Opus may miss what Fable would catch |
+
+The reviewer set aside ten points, and all ten stand: no Windows support for the bash script; SDK
+retries can't be costed; no refusal fallback; Fable and Mythos access errors land as `failed`; a
+hand-edited file with wrong field types crashes the report; "vs none" can compare across sweeps; no
+fsync before the rename; session-id collisions are negligible; prompt wording doesn't matter for
+cost; the tests import the SDK's `httpx2` directly.
+
+### Verification
+
+- Checked offline: the 109 tests; `cache-demo --help` without a key; exit code 2 for a missing key
+  or an unknown model, before any request; uv's `--env-file` precedence for set and for empty
+  variables; the sweep script under macOS's bash 3.2.
+- The final reviewer drove `run_experiment` through a real `anthropic.Anthropic` client with a
+  mocked transport. It reports that the SDK sends exactly `model`, `max_tokens`, `system`,
+  `messages`, `thinking` and `output_config`; that each cached request repeats the previous one
+  byte for byte; that `miss` changes only the session-id line; and that `_request_id` comes from
+  the `request-id` header. It also matched every price against the live pricing page.
+- Not checked: anything that needs a real request, including token counts, cache behavior in
+  practice, and the README's cost estimates.
+- Review verdict: ready to merge, with no critical or important findings. One of its 8 minor
+  findings became the fix in `3de9c1a`; the other seven appear under Known issues.

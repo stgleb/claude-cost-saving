@@ -1,7 +1,9 @@
 # AGENTS.md
 
 Instructions for coding agents working in this repository. `README.md` is the human-facing guide,
-and `architecture.md` explains why the code is built the way it is.
+and `architecture.md` explains why the code is built the way it is. When you resume work, read the
+hand-off at the top of `CHANGELOG.md` first: it has the current state, what waits on the project
+owner, and the known issues.
 
 ## What this is
 
