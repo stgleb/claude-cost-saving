@@ -1,0 +1,11 @@
+# Secrets: copy .env.example to .env and keep it local
+.env
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Temp files left by an interrupted atomic write of an experiment file
+data/*.tmp
