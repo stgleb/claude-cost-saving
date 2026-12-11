@@ -80,6 +80,10 @@ A prompt shorter than the model's minimum cacheable length (512 tokens on Claude
 never cached. With the default 1,024-character chunks, iteration 1 is below that minimum in every
 mode, and the iteration carries a note saying so.
 
+In `5m` and `1h` mode every request should read everything the previous request read or wrote.
+One that reads less carries a note such as `cache miss at iteration 7: read 0 of the 2,980 tokens
+cached by iteration 6`.
+
 ## How costs are computed
 
 Each response reports its tokens in four billed categories: uncached input, cache writes

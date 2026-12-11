@@ -50,17 +50,23 @@ def run_experiment(
     session_id_factory: Callable[[], str] = make_session_id,
     clock: Callable[[], float] = time.monotonic,
     on_iteration: Callable[[dict[str, Any]], None] | None = None,
+    require_cache_hits: bool = False,
 ) -> RunOutcome:
     """Run up to config.iterations requests through `client` (an anthropic.Anthropic).
 
     Every iteration is saved by `recorder` before the next request starts, and the
     experiment file is always finished with the outcome. Errors other than API
     errors and Ctrl-C are re-raised after marking the file failed.
+
+    In 5m and 1h mode every request should read everything the previous one cached.
+    A request that reads less gets a note; with `require_cache_hits` it stops the run
+    instead, as does a first request that writes nothing to the cache.
     """
     mode = CacheMode(config.cache_ttl)
     pricing = PRICING[config.model]
     ids = session_ids(mode, session_id_factory)
     history: list[dict[str, Any]] = []
+    previous: TokenUsage | None = None
     completed = 0
     try:
         with closing(iter_chunks(config.source_path, config.chunk_size)) as chunks:
@@ -79,6 +85,10 @@ def run_experiment(
                 # Blank text blocks are dropped: the API rejects them when sent back.
                 texts = [b.text for b in message.content if b.type == "text" and b.text.strip()]
                 usage = TokenUsage.from_api(message.usage, mode.write_ttl)
+                miss = _cache_miss(mode, pricing, number, previous, usage)
+                notes = _notes(mode, pricing, usage)
+                if miss is not None and number > 1:
+                    notes.append(miss)
                 entry = recorder.add_iteration(
                     {
                         "iteration": number,
@@ -93,7 +103,7 @@ def run_experiment(
                             else None
                         ),
                         "reply": "".join(texts),
-                        "notes": _notes(mode, pricing, usage),
+                        "notes": notes,
                         "usage_raw": message.usage.model_dump(mode="json"),
                     },
                     usage,
@@ -103,9 +113,12 @@ def run_experiment(
                 if on_iteration is not None:
                     on_iteration(entry)
                 stop = _stop_reason(number, message, texts)
+                if stop is None and require_cache_hits:
+                    stop = miss
                 if stop is not None:
                     return _finish(recorder, "stopped", stop, completed)
                 history += [user_turn(chunk.text), assistant_turn(texts)]
+                previous = usage
     except anthropic.APIError as error:
         return _finish(recorder, "failed", f"{type(error).__name__}: {error}", completed)
     except KeyboardInterrupt:
@@ -134,6 +147,36 @@ def _stop_reason(number: int, message: Any, texts: Sequence[str]) -> str | None:
     if not texts:
         return f"iteration {number} returned no text (stop_reason={message.stop_reason})"
     return None
+
+
+def _cache_miss(
+    mode: CacheMode,
+    pricing: ModelPricing,
+    number: int,
+    previous: TokenUsage | None,
+    usage: TokenUsage,
+) -> str | None:
+    """Why this request didn't hit the cache as it should, or None (5m and 1h mode only).
+
+    The first request has nothing to read, so it must write; every later one must read
+    everything the previous request read or wrote.
+    """
+    if mode.cache_control is None or mode.rotates_session_id:
+        return None
+    if previous is None:
+        if usage.cache_write_tokens:
+            return None
+        return (
+            f"iteration {number} wrote nothing to the cache (prompt {usage.prompt_tokens:,} "
+            f"tokens, model minimum {pricing.min_cacheable_tokens:,}): raise CHUNK_SIZE"
+        )
+    expected = previous.cache_read_tokens + previous.cache_write_tokens
+    if usage.cache_read_tokens >= expected:
+        return None
+    return (
+        f"cache miss at iteration {number}: read {usage.cache_read_tokens:,} of the "
+        f"{expected:,} tokens cached by iteration {number - 1}"
+    )
 
 
 def _notes(mode: CacheMode, pricing: ModelPricing, usage: TokenUsage) -> list[str]:

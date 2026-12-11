@@ -52,7 +52,6 @@ unless asked.
   records it" claims more than the code does.
 - The README says iteration 1 carries a note in every mode; the runner adds that note only in the
   cached modes.
-- Nothing flags a cached run that reads 0 tokens after the previous request wrote some.
 - `load_config` accepts any effort for any model, so `xhigh` on `claude-opus-4-6` or
   `claude-sonnet-4-6` fails on the first request.
 - No test sends a request through the real SDK, because `FakeMessages.create` accepts any keyword.
@@ -78,6 +77,12 @@ unless asked.
 ## [Unreleased]
 
 ### Added
+
+- The runner flags cache misses. In `5m` and `1h` mode, a request that reads fewer tokens than
+  the previous request read and wrote carries a `cache miss at iteration N: …` note. With
+  `run_experiment(..., require_cache_hits=True)` that miss stops the run instead, and so does a
+  first request that writes nothing to the cache. This settles the known issue "Nothing flags a
+  cached run that reads 0 tokens after the previous request wrote some."
 
 - `03b01e4` 36 experiment files in `data/` from paid runs on 2026-12-11.
 - `f6f1f9b` `cache-demo-plot` (`plot.py`): running cost per iteration as one PNG per effort level

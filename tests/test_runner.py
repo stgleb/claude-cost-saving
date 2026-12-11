@@ -221,3 +221,86 @@ def test_each_saved_iteration_is_passed_to_the_callback(tmp_path, book):
     _, doc = run(tmp_path, book, FakeClient(), iterations=2, on_iteration=seen.append)
 
     assert seen == doc["iterations"]
+
+
+def cached(cache_ttl, *, write=0, read=0, input_tokens=4, text="Reply."):
+    """A reply whose cache writes are billed at the TTL the mode asks for."""
+    writes = {"cache_write_1h": write} if cache_ttl in ("1h", "miss") else {"cache_write_5m": write}
+    return make_message(text, input_tokens=input_tokens, cache_read=read, **writes)
+
+
+@pytest.mark.parametrize("cache_ttl", ["5m", "1h"])
+def test_a_request_that_reads_less_than_the_previous_one_cached_is_noted(
+    tmp_path, book, cache_ttl
+):
+    client = FakeClient(cached(cache_ttl, write=600), cached(cache_ttl, read=0, write=1000))
+
+    outcome, doc = run(tmp_path, book, client, iterations=2, cache_ttl=cache_ttl)
+
+    assert outcome.status == "completed"
+    assert [entry["notes"] for entry in doc["iterations"]] == [
+        [],
+        ["cache miss at iteration 2: read 0 of the 600 tokens cached by iteration 1"],
+    ]
+
+
+def test_requests_that_read_everything_cached_before_them_carry_no_note(tmp_path, book):
+    client = FakeClient(
+        cached("1h", write=600), cached("1h", read=600, write=400), cached("1h", read=1000)
+    )
+
+    _, doc = run(tmp_path, book, client, iterations=3, cache_ttl="1h")
+
+    assert [entry["notes"] for entry in doc["iterations"]] == [[], [], []]
+
+
+def test_miss_mode_is_not_checked_for_cache_misses(tmp_path, book):
+    client = FakeClient(cached("miss", write=600), cached("miss", read=0, write=1200))
+
+    _, doc = run(tmp_path, book, client, iterations=2, cache_ttl="miss")
+
+    assert doc["iterations"][1]["notes"] == []
+
+
+def test_with_require_cache_hits_a_miss_stops_the_run(tmp_path, book):
+    client = FakeClient(cached("1h", write=600), cached("1h", read=0, write=1000))
+
+    outcome, doc = run(
+        tmp_path, book, client, iterations=4, cache_ttl="1h", require_cache_hits=True
+    )
+
+    reason = "cache miss at iteration 2: read 0 of the 600 tokens cached by iteration 1"
+    assert len(client.messages.calls) == 2
+    assert outcome == RunOutcome("stopped", reason, 2)
+    assert (doc["status"], doc["status_reason"], len(doc["iterations"])) == ("stopped", reason, 2)
+
+
+def test_with_require_cache_hits_a_first_request_that_caches_nothing_stops_the_run(
+    tmp_path, book
+):
+    client = FakeClient(make_message("Short.", input_tokens=412))
+
+    outcome, doc = run(
+        tmp_path, book, client, iterations=3, cache_ttl="1h", require_cache_hits=True
+    )
+
+    assert outcome == RunOutcome(
+        "stopped",
+        "iteration 1 wrote nothing to the cache (prompt 412 tokens, model minimum 512): "
+        "raise CHUNK_SIZE",
+        1,
+    )
+    assert len(client.messages.calls) == 1
+    assert doc["iterations"][0]["notes"] == [
+        "no cache activity: prompt 412 tokens < model minimum 512"
+    ]
+
+
+def test_with_require_cache_hits_a_run_that_always_hits_completes(tmp_path, book):
+    client = FakeClient(
+        cached("1h", write=600), cached("1h", read=600, write=400), cached("1h", read=1000, write=300)
+    )
+
+    outcome, _ = run(tmp_path, book, client, iterations=3, cache_ttl="1h", require_cache_hits=True)
+
+    assert outcome == RunOutcome("completed", None, 3)
