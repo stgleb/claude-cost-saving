@@ -23,23 +23,19 @@ Update this section whenever the state below changes.
 - Every planned piece exists: the `cache-demo` command, `cache-demo-report`,
   `scripts/run_all_modes.sh`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `architecture.md` and this
   file.
-- No real API call has run yet, and `data/` holds only `.gitkeep`. The README's cost figures and
-  the expected ranking are estimates until a paid run confirms them.
+- `data/` holds 36 paid runs from 2026-12-11 ($9.47 in total), and `findings.md` summarizes
+  them: Opus, Sonnet and Haiku 5.5 at efforts `medium` to `max`, with `none`, `1h` and `miss`, 20
+  iterations each. Nobody has run `5m`, effort `low` (apart from one Haiku `miss` run) or Opus
+  `max` `miss`. The README's cost figures now come from these runs.
+- The `ANTHROPIC_API_KEY` exported in the owner's shell returns `401 invalid x-api-key`, and an
+  exported key wins over `.env`. Ask the owner which key to bill before a paid run.
 
 ### Waiting on the project owner
 
-**A paid smoke test.** Don't run it without the owner's explicit go-ahead. It needs the owner's key
-in `.env`, and you must never open that file. Suggested order, with what each step should show:
-
-- `ITERATIONS=3 uv run --env-file .env cache-demo` (`5m`, about $0.01 to $0.02). Iteration 1
-  carries the note `no cache activity: prompt N tokens < model minimum 512`, iteration 2 writes to
-  the cache, and iteration 3 reads from it.
-- `CACHE_TTL=miss ITERATIONS=3 uv run --env-file .env cache-demo`. Iterations 2 and 3 write close
-  to their whole prompt at the 1-hour rate and read nothing.
-- `scripts/run_all_modes.sh` (about $0.30 to $0.60). Total cost should rank 5m < 1h < none < miss.
-
-Afterwards, compare the results with the README's estimates and correct the README where they
-differ.
+**More paid runs, if the owner wants them.** Don't run any without the owner's explicit
+go-ahead, and never open `.env`. `findings.md` ends with the open questions. The README's ranking
+still waits on `5m`: `scripts/run_all_modes.sh` with the defaults (about $0.35 to $0.50) would
+measure it. Total cost should rank 5m < 1h < none < miss.
 
 ### Known issues
 
@@ -61,7 +57,10 @@ unless asked.
   A test that drives `anthropic.Anthropic` through an `httpx2.MockTransport` would catch SDK
   parameter changes and check the byte-stable prefix end to end.
 - The README never says when 1-hour caching pays off: when requests arrive more than 5 minutes
-  apart.
+  apart. `findings.md` says it; the README doesn't yet.
+- At effort `max`, Claude Haiku 5.5 used 13,289 of `max_tokens=16000` on one request. A longer
+  reply would stop the run with `stop_reason` `max_tokens`. Raising `max_tokens` changes
+  `runner.REQUEST_SETTINGS`.
 
 ### Rules that keep the experiment valid
 
@@ -73,6 +72,19 @@ unless asked.
 - One `cache_control` marker per request, on the newest user block. Never replay thinking blocks.
 - Copy prices from the pricing page and update `PRICING_AS_OF`. Bump `SCHEMA_VERSION` whenever the
   experiment file changes.
+
+## [Unreleased]
+
+### Added
+
+- `03b01e4` 36 experiment files in `data/` from paid runs on 2026-12-11.
+- `b89140d` `findings.md`: the setup, the full cost table and the conclusions.
+
+### Changed
+
+- `d90f3c0` The README's rough cost now uses measured figures; the default `miss` run costs about
+  $0.21, not $0.15. `architecture.md` says which predictions the runs confirmed. Both note that
+  Claude Haiku 5.5 cache reads cost 0.1x the input price.
 
 ## [0.1.0] - 2026-12-11
 
