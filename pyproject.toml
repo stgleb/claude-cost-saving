@@ -7,6 +7,9 @@ dependencies = [
     "anthropic>=2.20,<3",
 ]
 
+[project.scripts]
+cache-demo = "cache_demo.cli:main"
+
 [dependency-groups]
 dev = [
     "pytest>=8",
