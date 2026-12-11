@@ -1,0 +1,21 @@
+tests/test_config.py
+  s_ab17dde84f4771::t_3dd1acb84cac29 1-138
+src/cache_demo/config.py
+  s_ab17dde84f4771::t_7d1ab29764929b 1-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5fe0cff4b726c80a736ae171cfb83f545d18703d",
+  "prompts": {},
+  "sessions": {
+    "s_ab17dde84f4771": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3dc45e28-191e-4811-b974-6ae02547f82e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
