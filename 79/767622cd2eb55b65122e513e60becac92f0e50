@@ -1,0 +1,26 @@
+src/cache_demo/runner.py
+  s_741046c95f7165::t_eaede13656fcee 53,60-63,69,88-91,106,116-117,121,152-179
+  s_741046c95f7165::t_6166f23361672e 180-181
+tests/test_runner.py
+  s_741046c95f7165::t_a3d01aedcbe3ef 224-306
+CHANGELOG.md
+  s_741046c95f7165::t_8819f85401800e 81-86
+README.md
+  s_741046c95f7165::t_3a727564faaa65 83-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "79767622cd2eb55b65122e513e60becac92f0e50",
+  "prompts": {},
+  "sessions": {
+    "s_741046c95f7165": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c4a54306-1439-4179-9308-94c42ed9daea",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
