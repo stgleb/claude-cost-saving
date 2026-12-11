@@ -1,0 +1,234 @@
+# Architecture
+
+`cache-demo` measures what Claude's prompt caching costs under four patterns. A **run** is one
+experiment: a single conversation that grows by one passage of *Alice's Adventures in Wonderland*
+per **iteration**. Each iteration sends the whole conversation as one request and records that
+request's token usage and cost. This document covers how the code is laid out and why. `AGENTS.md`
+has the commands and rules, `README.md` explains the results, and `CHANGELOG.md` holds the history
+and the current hand-off.
+
+## Data flow
+
+```
+shell environment + .env (loaded by `uv run --env-file`)
+  |
+  v
+config.load_config ---------------> Config (validated settings)
+  |
+  v
+cli.main
+  |-- make_client(api_key) -------> anthropic.Anthropic
+  |-- ExperimentRecorder.start ---> data/<experiment>.json   (status "running")
+  |
+  v
+runner.run_experiment, once per iteration:
+  chunks.iter_chunks          next passage of the book
+  cache_modes.session_ids     session id for this request
+  cache_modes.build_request   system prompt + history + new passage (+ cache marker)
+  client.messages.create      one API request
+  TokenUsage.from_api         usage split into billed categories
+  compute_cost                cost, plus the no-cache baseline
+  recorder.add_iteration      append the record, update totals, rewrite the file
+  cli.format_iteration        one console line
+  |
+  v
+recorder.finish(status)       completed | stopped | failed | interrupted
+
+report.main:  data/*.json  ->  one comparison table per group of settings
+```
+
+## Modules
+
+| Module | Job | Side effects |
+|---|---|---|
+| `config.py` | reads and validates the six settings; reports every problem in one `ConfigError` | none |
+| `chunks.py` | splits the book into fixed-size character chunks with offsets | reads the book |
+| `pricing.py` | price table, usage normalization, cost and no-cache baseline | none |
+| `cache_modes.py` | the four modes, the system prompt, history entries, request building | random session ids |
+| `recorder.py` | the experiment document, running totals, atomic saves | reads the book for its fingerprint; writes `data/` |
+| `runner.py` | the iteration loop and the failure policy | calls the client it receives |
+| `cli.py` | wires the real dependencies, prints progress, maps outcomes to exit codes | reads the environment; prints |
+| `report.py` | the comparison table over saved experiments, standard library only | reads `data/` |
+
+The modules that decide what to send and what it costs (`config`, `chunks`, `pricing`,
+`cache_modes`) hold no client and make no network calls. The runner receives the client, the clock
+and the session-id generator as parameters, and `cli.main` receives the client factory, so tests
+drive the whole loop offline.
+
+## Design choices
+
+### A growing conversation as the workload
+
+Caching pays off when consecutive requests share a long prefix. A conversation that grows by
+appending turns is the common case in chat and agent applications. Without caching its cost grows
+with the square of the iteration count, because every request re-sends everything before it, and
+that is the cost caching removes. A fixed document queried by independent questions would test a
+static prefix only.
+
+### One cache marker, on the newest user block
+
+The cached modes put a single `cache_control` marker on the last content block of the newest user
+message. History entries never carry one. The marker is not part of the cache key, so moving it
+forward each turn keeps request *n* a byte-for-byte prefix of request *n+1*. The API finds the
+previous request's cache entry by looking back from the breakpoint (up to 20 blocks), and each
+iteration adds two or three blocks. A single marker stays inside the four-breakpoint limit and
+keeps write and read counts easy to attribute. The system prompt gets no marker of its own: at
+under 100 tokens it falls short of the 512-token minimum.
+
+### The session id on the first line of the system prompt
+
+A request renders tools, then system, then messages, and the cache matches by prefix. The first
+line of the system prompt holds a random 8-hex-character session id, which does two jobs:
+
+- In `none`, `5m` and `1h` the id stays fixed for the run. Two runs started back to back get
+  different ids, so neither reads the other's cache and every run starts cold.
+- In `miss` the runner draws a new id for every request. A different first token changes every
+  prefix, so no request can read what the previous one wrote. This meets the requirement to change
+  the very first token of the session on each iteration.
+
+### `miss` writes with the 1-hour TTL
+
+The project owner chose this so that every miss pays the 2x write price. `miss` sends the same
+marker as `1h`, so each request writes its whole prompt at twice the input price and never reads
+it back. It models an application whose cache expires between uses, the worst case. With 5-minute
+writes a miss would cost 1.25x.
+
+### Replies go back as text only
+
+Every mode re-sends earlier replies as their text blocks and drops the thinking blocks. The four
+modes then send requests of the same shape, which keeps the comparison fair. The API allows leaving
+thinking blocks out of history, and replaying them after the system prompt changes can return a 400
+on Claude Opus 5.5, which would break `miss`. The runner also drops blank text blocks, which the
+API rejects.
+
+### Request settings
+
+Each request sends `thinking: {type: "adaptive"}`, `output_config: {effort}` and
+`max_tokens: 16000`. The fixed parts live in `runner.REQUEST_SETTINGS`, which the recorder copies
+into every experiment file. Newer models reject `budget_tokens`, and the SDK's default API version
+(2026-10-21) doesn't accept sampling parameters, so the code sends neither.
+
+Requests are non-streaming. The reply is one sentence, and 16,000 tokens leaves room for thinking
+at any effort while staying within what the SDK allows without streaming. The task (summarize each
+passage in one sentence of at most 25 words) keeps output small and steady, so the input side,
+where caching acts, dominates the cost. The default effort, `low`, keeps thinking tokens and their
+run-to-run noise down.
+
+### Chunks measured in characters
+
+`CHUNK_SIZE` counts characters. Character offsets need no tokenizer, come out the same on every
+run, and appear in every iteration record (`start_char`, `end_char`). The reader opens the book
+with `newline=""`, so line endings reach the API untouched. Token counts come from the API's usage
+report. The trade-off is uneven chunk sizes in tokens: a 1,024-character chunk of this book comes
+to roughly 250 to 300 tokens.
+
+### Hard-coded prices, copied into every file
+
+No API publishes prices, so `pricing.py` copies them from the pricing page and records the date in
+`PRICING_AS_OF`. Every experiment file stores the row it used, which keeps old results readable
+after prices change. Each row also holds the model's minimum cacheable prompt length, which the
+runner uses to explain an iteration with no cache activity. Claude Haiku 5.5's row carries its
+higher rates for prompts above 100,000 tokens. The table lists only models that accept adaptive
+thinking, and `load_config` rejects any other model before the first request, because the code
+could not price it.
+
+### One place for cost math
+
+`TokenUsage.from_api` splits the SDK's usage into five billed categories: uncached input, 5-minute
+writes, 1-hour writes, cache reads and output (thinking included). When a response lacks the
+per-TTL breakdown, it charges every write at the TTL the mode asked for. `compute_cost` holds the
+only cost formula in the code. It also prices a no-cache baseline, the same tokens with every
+prompt token at the input rate, so `saved = baseline - cost` goes negative for `miss` and for `1h`
+on short runs.
+
+### Self-contained experiment files, rewritten atomically
+
+The requirements call for files that describe their own environment. Each file holds a
+one-sentence description, the status and its reason, the environment (settings, cache-mode
+explanation, request settings, the book's name, length and SHA-256, the prompt template, the
+history policy, library versions), the price row, a summary, and one record per iteration. Each
+record also keeps the raw usage (`usage_raw`), including fields the normalizer ignores, such as the
+thinking token count.
+
+The recorder writes `<name>.json.tmp` and renames it over `<name>.json` when the run starts, after
+every iteration, and at the finish. A crash or Ctrl-C therefore leaves valid JSON with every
+finished iteration. File names start with a UTC timestamp, encode the settings and end with a
+random run id, so they sort by time and two runs never collide. Readers check `schema_version` to
+detect a format change.
+
+### Failure policy
+
+| Event | File status | Exit code | Reason |
+|---|---|---|---|
+| invalid settings | no file | 2 | stop before spending anything |
+| book not found | no file | 2 | paths are relative to the working directory |
+| refusal, or a reply without text | `stopped` | 1 | the owner's choice: record it and stop |
+| API error (after the SDK retries rate limits and server errors twice) | `failed` | 1 | the run can't continue |
+| Ctrl-C | `interrupted` | 130 | shell convention for SIGINT |
+| any other exception | `failed`, then re-raised | traceback | a crashed run must not look like it is still running |
+| the book ends before `ITERATIONS` | `completed`, with a reason | 0 | the data covers all the text there is |
+
+### Settings from the environment
+
+Settings come from environment variables only, as the requirements specify. `uv run --env-file
+.env` loads `.env`, so the project needs no dotenv package. uv never replaces a variable the shell
+already sets, even an empty one. One-off overrides such as `CACHE_TTL=miss uv run --env-file .env
+cache-demo` work because of that rule, and it also lets an exported `ANTHROPIC_API_KEY` win over
+the key in `.env`; the README and the missing-key error both say so. `load_config` collects every
+problem before it reports, so you fix them all in one pass.
+
+### Built for offline tests
+
+`run_experiment` takes the client, the clock and the session-id factory as parameters, and
+`cli.main` takes a client factory. The test `FakeClient` returns real `anthropic.types.Message`
+objects, so the parsing code meets the SDK's actual types, and it records every request, so tests
+can compare prefixes and history between iterations. The sweep script runs against a stub `uv` on
+a restricted `PATH`. No test reaches the network or needs a key.
+
+### The report
+
+`cache-demo-report` uses the standard library only. It groups runs by model, effort, chunk size and
+requested iterations, and lists each group in the order none, 5m, 1h, miss. The "vs none" column
+divides by the latest completed `none` run in the group, and only for runs that completed as many
+iterations: a partial run costs less for the wrong reason. The report skips unrelated JSON files in
+`data/` with a warning.
+
+### The sweep script
+
+`scripts/run_all_modes.sh` runs the four modes with the same settings, then the report. A run that
+exits 1 doesn't end the sweep, so the report can still show it. Exit 2 (bad settings) or 130
+(Ctrl-C) stops it at once, since later runs would fail the same way or the user wants out. The
+script sticks to constructs that work in macOS's bash 3.2.
+
+## What the numbers should show
+
+A cached token costs 1.25x (5-minute write) or 2x (1-hour write) once, then 0.05x per read. Sent
+twice without caching it costs 2x, so a 5-minute write breaks even after one read and a 1-hour
+write needs two. With the default ten iterations the expected ranking is 5m < 1h < none < miss,
+with `miss` paying about twice what `none` pays for prompts. With three iterations `1h` costs more
+than `none`. A token model produced these figures; no paid run has confirmed them yet.
+
+## Limitations
+
+- One workload: an append-only text conversation. No tools, images, batches or streaming.
+- With the default chunk size, iteration 1 (an estimated 350 tokens) falls short of the 512-token
+  minimum and never caches.
+- Back-to-back requests can't show the 1-hour TTL's advantage, which is surviving gaps of more than
+  5 minutes between requests.
+- The final review left five code gaps open (details in `CHANGELOG.md`): `CHUNK_SIZE` of 48 or
+  less can produce whitespace-only passages; SIGTERM and SIGHUP leave the file at `running`; effort
+  isn't checked against the model; no test sends a request through the real SDK; nothing flags an
+  unexpected cache miss.
+
+## Extending
+
+- **A new model:** add a row to `PRICING` with every rate from the pricing page and the model's
+  minimum cacheable length, update `PRICING_AS_OF`, and confirm the model accepts adaptive thinking.
+- **A new cache mode:** extend `CacheMode` (`write_ttl`, `cache_control`, `rotates_session_id`, the
+  explanation), `VALID_CACHE_TTLS` in `config.py`, `MODE_ORDER` in `report.py`, the loop in
+  `run_all_modes.sh`, and the docs.
+- **A change to the experiment file:** bump `recorder.SCHEMA_VERSION`, update the reader in
+  `report.py`, and update the file description in `README.md` and `AGENTS.md`.
+- **Cache-miss reasons:** the SDK's `messages.create` accepts a `diagnostics` option that might
+  report why a request missed the cache. Nobody has checked whether the API offers it to this
+  account yet.

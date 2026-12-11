@@ -1,6 +1,7 @@
 # AGENTS.md
 
-Instructions for coding agents working in this repository. `README.md` is the human-facing guide.
+Instructions for coding agents working in this repository. `README.md` is the human-facing guide,
+and `architecture.md` explains why the code is built the way it is.
 
 ## What this is
 

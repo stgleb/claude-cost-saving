@@ -156,4 +156,4 @@ uv run pytest
 ```
 
 The tests run offline: a fake client returns real SDK response objects. `AGENTS.md` has the code
-map and the project rules.
+map and the project rules, and `architecture.md` explains the design choices.
