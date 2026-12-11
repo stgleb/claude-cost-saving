@@ -1,0 +1,19 @@
+.gitignore
+  s_48ca7a96f26491::t_66c8f34748c751 12-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6bde794f0c2a9839c721be882668fc0ad98f4ee9",
+  "prompts": {},
+  "sessions": {
+    "s_48ca7a96f26491": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d79aa76-a492-4e35-a7b1-e70ed554568a",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
