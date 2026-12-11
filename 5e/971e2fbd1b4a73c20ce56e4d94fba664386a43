@@ -1,0 +1,25 @@
+src/cache_demo/recorder.py
+  s_ab17dde84f4771::t_80808d7707dee9 1-228
+tests/test_recorder.py
+  s_ab17dde84f4771::t_0d30a13d1653d1 7,52-53
+  s_ab17dde84f4771::t_f45dcf71bced02 1-6,8-51,54-98,100-109,111-132,134-166
+  s_ab17dde84f4771::t_01da901968a470 99,110,133
+src/cache_demo/cache_modes.py
+  s_ab17dde84f4771::t_c24e041e8a27bf 24-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5e971e2fbd1b4a73c20ce56e4d94fba664386a43",
+  "prompts": {},
+  "sessions": {
+    "s_ab17dde84f4771": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3dc45e28-191e-4811-b974-6ae02547f82e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
