@@ -1,0 +1,39 @@
+AGENTS.md
+  s_741046c95f7165::t_52eae9991b0b8a 31-32,35,92-93,97,99-100
+README.md
+  s_741046c95f7165::t_52eae9991b0b8a 44,174-189
+  s_741046c95f7165::t_ccc07cd7704ca8 190
+tests/test_reply_limit.py
+  s_741046c95f7165::t_c6f14e64511748 49
+  s_741046c95f7165::t_16d822c3b9cb2f 1-48,50-167
+CLAUDE.md
+  s_741046c95f7165::t_52eae9991b0b8a 6-7
+architecture.md
+  s_741046c95f7165::t_52eae9991b0b8a 44,51,233-251
+  s_741046c95f7165::t_0acd54e56293f9 252
+src/cache_demo/reply_limit.py
+  s_741046c95f7165::t_c6f14e64511748 48-58
+  s_741046c95f7165::t_ab3270984781a2 20-21,29,72-75,155
+  s_741046c95f7165::t_5c0756e82c3815 1-19,22-28,30-47,59-71,76-154,156-197
+pyproject.toml
+  s_741046c95f7165::t_ab3270984781a2 16
+CHANGELOG.md
+  s_741046c95f7165::t_52eae9991b0b8a 14,24,43-47,87-91
+  s_741046c95f7165::t_a82042ef44e76f 92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "cf5189cd7c8ea40b7f288fd56b27c3e128b29580",
+  "prompts": {},
+  "sessions": {
+    "s_741046c95f7165": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c4a54306-1439-4179-9308-94c42ed9daea",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
