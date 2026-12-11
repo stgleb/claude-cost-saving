@@ -1,0 +1,101 @@
+# AGENTS.md
+
+Instructions for coding agents working in this repository. `README.md` is the human-facing guide.
+
+## What this is
+
+`cache-demo` is a Python command-line tool. It sends `alice_in_wonderland.txt` to Claude one chunk
+at a time in a single growing conversation under one prompt-caching mode (`none`, `5m`, `1h` or
+`miss`), and records each request's token usage and cost in `data/*.json`. `cache-demo-report`
+compares the recorded runs.
+
+## Commands
+
+Run everything from the repository root; the book and `data/` are found relative to the current
+directory.
+
+```bash
+uv sync                                          # install (Python from .python-version, deps from uv.lock)
+uv run pytest                                    # all tests: offline, a few seconds, no API key needed
+uv run cache-demo --help                         # settings reference; no API call
+uv run cache-demo-report [DATA_DIR]              # comparison table of data/*.json; no API call
+cp .env.example .env                             # the user then adds their own key
+uv run --env-file .env cache-demo                # PAID: one run (default CACHE_TTL=5m)
+CACHE_TTL=none uv run --env-file .env cache-demo # PAID: values set in the environment win over .env
+scripts/run_all_modes.sh                         # PAID: none, 5m, 1h, miss in turn, then the report
+```
+
+Exit codes of `cache-demo`: 0 completed, 1 stopped (refusal or reply without text) or failed (API
+error), 2 configuration error (nothing was sent), 130 interrupted.
+
+## Rules
+
+- **Paid runs need the user's go-ahead.** Every `cache-demo` run (other than `--help`) and every
+  `scripts/run_all_modes.sh` call bills the user's API key: a few cents per run, roughly
+  $0.30–0.60 per sweep with the defaults. Tests and the report are free.
+- **Never read, print or commit `.env`** or the API key. `.env` is gitignored; `.env.example` is the
+  template and ships with an empty key.
+- **Keep the prompt prefix byte-stable.** In the cached modes each request must start with exactly
+  the bytes the previous request sent (system prompt, earlier messages, block structure); any
+  change turns every request into a cache miss and silently invalidates the comparison. Only `miss`
+  changes anything, and only the session id on the first line of the system prompt.
+- **One cache marker per request,** on the newest user block (`cache_modes.build_request`). History
+  entries never carry markers.
+- **Never replay thinking blocks.** Assistant turns are re-sent as text blocks only
+  (`cache_modes.HISTORY_POLICY`), in every mode.
+- **Request shape:** `thinking={"type": "adaptive"}` plus `output_config={"effort": ...}`; never send
+  `temperature`, `top_p`, `top_k` or `budget_tokens`. Fixed parameters live in
+  `runner.REQUEST_SETTINGS` and are copied into every experiment file.
+- **Prices:** `src/cache_demo/pricing.py` copies the pricing page
+  (https://platform.claude.com/docs/en/about-claude/pricing). When adding a model or refreshing
+  prices, copy every rate from that page, include the model's minimum cacheable prompt length, and
+  update `PRICING_AS_OF`. Only add models that accept adaptive thinking.
+- **Experiment file format:** if you change what a file contains, bump `recorder.SCHEMA_VERSION`
+  and update `report.py` and the README's description of the file.
+- **Experiment files are user data:** don't delete, rewrite or commit files in `data/` unless asked.
+- **Work test-first,** keep `uv run pytest` green, and commit one logical change at a time.
+
+## Settings
+
+| Variable | Default | Allowed |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | required | non-empty |
+| `CLAUDE_MODEL` | `claude-opus-5-5` | a key of `pricing.PRICING` |
+| `CLAUDE_EFFORT` | `low` | `low`, `medium`, `high`, `xhigh`, `max` |
+| `CACHE_TTL` | `5m` | `none`, `5m`, `1h`, `miss` (case-insensitive) |
+| `CHUNK_SIZE` | `1024` | integer >= 1 (characters) |
+| `ITERATIONS` | `10` | integer >= 1 |
+
+Blank values count as unset. `load_config` reports every problem in one `ConfigError`.
+
+## Code map
+
+```
+src/cache_demo/
+  config.py       Config; load_config(environ, known_models) validates all settings at once
+  chunks.py       iter_chunks(path, size): fixed-size character chunks with offsets
+  pricing.py      PRICING (USD per million tokens), TokenUsage.from_api(), Cost, compute_cost()
+                  (also the no-cache baseline and Claude Haiku 5.5's long-prompt tier)
+  cache_modes.py  CacheMode (write TTL, cache_control marker, session-id rotation, explanation),
+                  SYSTEM_PROMPT_TEMPLATE, HISTORY_POLICY, build_request()
+  recorder.py     ExperimentRecorder: start() creates data/<id>.json, add_iteration() adds usage,
+                  cost and running totals, finish() records the outcome; atomic rewrite each time
+  runner.py       run_experiment(): the iteration loop, REQUEST_SETTINGS, stop/fail/interrupt
+                  handling, per-iteration notes
+  cli.py          cache-demo: settings -> client -> recorder -> runner; console output; exit codes
+  report.py       cache-demo-report: groups runs and prints the comparison table (stdlib only)
+  __main__.py     python -m cache_demo
+scripts/run_all_modes.sh   runs the four modes, then the report
+tests/            one test file per module; conftest.py has FakeClient (records each
+                  messages.create call, replies with real anthropic.types.Message objects),
+                  make_message() and a small `book` fixture
+```
+
+## Experiment files
+
+`data/<UTC time>_<model>_<effort>_<ttl>_chunk<N>_iter<N>_<run id>.json`, `schema_version` 1, valid
+JSON after every iteration. Top-level keys: `experiment_id`, `description`, `status`
+(`running|completed|stopped|failed|interrupted`), `status_reason`, `started_at`, `finished_at`,
+`environment`, `pricing`, `summary`, `iterations`. Each entry in `iterations` has `iteration`,
+`session_id`, `chunk`, `request_id`, `latency_ms`, `stop_reason`, `stop_details`, `reply`, `notes`,
+`usage_raw`, `usage`, `cost_usd`, `cache_hit_ratio` and `session_totals`.
