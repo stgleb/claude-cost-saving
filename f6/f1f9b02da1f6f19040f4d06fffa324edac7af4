@@ -1,0 +1,29 @@
+pyproject.toml
+  s_8f9996a581c563::t_91fcca60fa0b8a 9
+  s_8f9996a581c563::t_26acfe318a2f45 15
+src/cache_demo/plot.py
+  s_8f9996a581c563::t_598090b2919023 1-19,21-180,184-225,232-235
+  s_8f9996a581c563::t_fe0f22e94decd6 20,181-183,226-231
+tests/test_plot.py
+  s_8f9996a581c563::t_7247db5e5f9a06 1-136,138-139,147-224
+  s_8f9996a581c563::t_98bbe6979e8aa0 137
+  s_8f9996a581c563::t_8fceaf49f52225 140-146
+uv.lock
+  s_8f9996a581c563::t_cb443b0c87ad0d 6-7,61-62,71-74,88-335,350,357-509,540-541,577-578,755-756,866-1391,1413-1604,1788-1796,1815-1856,1967-1975
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f6f1f9b02da1f6f19040f4d06fffa324edac7af4",
+  "prompts": {},
+  "sessions": {
+    "s_8f9996a581c563": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2297081b-8165-4417-9180-7d0a1032fe22",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
