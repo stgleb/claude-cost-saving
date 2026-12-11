@@ -66,7 +66,9 @@ error), 2 configuration error (nothing was sent), 130 interrupted.
 | `CHUNK_SIZE` | `1024` | integer >= 1 (characters) |
 | `ITERATIONS` | `10` | integer >= 1 |
 
-Blank values count as unset. `load_config` reports every problem in one `ConfigError`.
+Blank values count as unset. `load_config` reports every problem in one `ConfigError`. With
+`uv run --env-file .env`, a variable already set in the shell wins over `.env`, even when it is
+empty. That includes `ANTHROPIC_API_KEY`: an exported key is the one billed.
 
 ## Code map
 

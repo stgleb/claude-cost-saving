@@ -85,6 +85,12 @@ def test_blank_api_key_is_rejected():
         load_config({"ANTHROPIC_API_KEY": "   "}, KNOWN_MODELS)
 
 
+def test_the_missing_key_message_says_a_shell_variable_wins_over_dotenv():
+    # `uv run --env-file .env` never overrides a variable the shell already sets, even to "".
+    with pytest.raises(ConfigError, match="even an empty one, takes precedence over .env"):
+        load_config({"ANTHROPIC_API_KEY": ""}, KNOWN_MODELS)
+
+
 def test_model_without_a_price_row_is_rejected_and_known_models_are_listed():
     with pytest.raises(ConfigError) as excinfo:
         load_config({"ANTHROPIC_API_KEY": "sk-test", "CLAUDE_MODEL": "gpt-4o"}, KNOWN_MODELS)

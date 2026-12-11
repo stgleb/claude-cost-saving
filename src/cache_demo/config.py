@@ -53,7 +53,8 @@ def load_config(environ: Mapping[str, str], known_models: Collection[str]) -> Co
     api_key = setting("ANTHROPIC_API_KEY")
     if not api_key:
         errors.append(
-            "ANTHROPIC_API_KEY is not set: put your key in .env (see .env.example) or export it."
+            "ANTHROPIC_API_KEY is not set: put your key in .env (see .env.example) or export it. "
+            "A value set in your shell, even an empty one, takes precedence over .env."
         )
 
     model = setting("CLAUDE_MODEL") or DEFAULT_MODEL

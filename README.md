@@ -35,7 +35,8 @@ cp .env.example .env               # then put your key after ANTHROPIC_API_KEY=
 uv run --env-file .env cache-demo  # one run with the defaults (CACHE_TTL=5m)
 ```
 
-Every run makes real API calls and costs money; see [Rough cost](#rough-cost).
+Every run makes real API calls and costs money; see [Rough cost](#rough-cost). If your shell
+already exports `ANTHROPIC_API_KEY`, that key is used and billed, not the one in `.env`.
 
 ```bash
 CACHE_TTL=miss uv run --env-file .env cache-demo   # a variable set like this wins over .env
@@ -46,8 +47,9 @@ uv run cache-demo --help                           # every setting; makes no API
 
 ## Settings
 
-Settings are environment variables, or lines in `.env`. Invalid values are all reported at once,
-before any API call, and the command exits with code 2.
+Settings are environment variables, or lines in `.env`. A variable already set in your shell takes
+precedence over the same line in `.env`, even when it is empty. Invalid values are all reported at
+once, before any API call, and the command exits with code 2.
 
 | Variable | Default | Allowed |
 |---|---|---|
