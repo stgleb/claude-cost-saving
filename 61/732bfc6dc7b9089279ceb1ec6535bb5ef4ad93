@@ -1,0 +1,21 @@
+data/20261211T212936Z_claude-opus-5-5_xhigh_1h_chunk1470_iter30_d7986c.json
+  s_e57dbd79912227::t_9e508d59bbc01d 1-2380
+data/20261211T212936Z_claude-sonnet-5-5_medium_miss_chunk1470_iter30_059b65.json
+  s_e57dbd79912227::t_7003fc98ddce91 1-2380
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "61732bfc6dc7b9089279ceb1ec6535bb5ef4ad93",
+  "prompts": {},
+  "sessions": {
+    "s_e57dbd79912227": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_e57dbd79912227",
+        "model": "unknown"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
