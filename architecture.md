@@ -202,17 +202,19 @@ script sticks to constructs that work in macOS's bash 3.2.
 
 ## What the numbers should show
 
-A cached token costs 1.25x (5-minute write) or 2x (1-hour write) once, then 0.05x per read. Sent
-twice without caching it costs 2x, so a 5-minute write breaks even after one read and a 1-hour
-write needs two. With the default ten iterations the expected ranking is 5m < 1h < none < miss,
-with `miss` paying about twice what `none` pays for prompts. With three iterations `1h` costs more
-than `none`. A token model produced these figures; no paid run has confirmed them yet.
+A cached token costs 1.25x (5-minute write) or 2x (1-hour write) once, then 0.05x per read (0.1x on
+Claude Haiku 5.5). Sent twice without caching it costs 2x, so a 5-minute write breaks even after
+one read and a 1-hour write needs two. With the default ten iterations the expected ranking is
+5m < 1h < none < miss, with `miss` paying about twice what `none` pays for prompts. With three
+iterations `1h` costs more than `none`. A token model produced these figures. Thirty-six paid runs
+at 20 iterations confirmed 1h < none < miss and the 2x prompt cost of `miss` (`findings.md`);
+nobody has measured `5m` or a three-iteration run yet.
 
 ## Limitations
 
 - One workload: an append-only text conversation. No tools, images, batches or streaming.
-- With the default chunk size, iteration 1 (an estimated 350 tokens) falls short of the 512-token
-  minimum and never caches.
+- With the default chunk size, iteration 1 (478–482 tokens in the measured runs) falls short of
+  the 512-token minimum and never caches.
 - Back-to-back requests can't show the 1-hour TTL's advantage, which is surviving gaps of more than
   5 minutes between requests.
 - The final review left five code gaps open (details in `CHANGELOG.md`): `CHUNK_SIZE` of 48 or

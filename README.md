@@ -15,7 +15,7 @@ million tokens on Claude Opus 5.5).
 | `CACHE_TTL` | What the request carries | What the prompt costs |
 |---|---|---|
 | `none` | no `cache_control` | the whole conversation at the input price (1x), on every request |
-| `5m` | `cache_control: {type: ephemeral}` on the newest message | earlier turns are read from cache (0.05x); only the new tokens are written (1.25x) |
+| `5m` | `cache_control: {type: ephemeral}` on the newest message | earlier turns are read from cache (0.05x; 0.1x on Haiku 5.5); only the new tokens are written (1.25x) |
 | `1h` | `cache_control: {type: ephemeral, ttl: "1h"}` on the newest message | the same reads; new tokens are written at the 1-hour price (2x) |
 | `miss` | the same marker as `1h`, but the first line of the system prompt changes every iteration | nothing is ever read back: the whole prompt is written at 2x on every request. This simulates an expired cache, the worst case. |
 
@@ -141,13 +141,21 @@ caching; 5-minute caching (1.25x) breaks even after one read. Tokens added near 
 are read back only once or twice, so with very few iterations (3, say) `1h` costs more than
 `none`.
 
+`findings.md` has the measured results of 36 runs at 20 iterations. `1h` cost 0.28x–0.89x of
+`none` and `miss` 1.27x–1.96x. Caching discounts only the prompt, so the more the model thinks, the
+closer both ratios get to 1x.
+
 ## Rough cost
 
-With the defaults (Claude Opus 5.5, effort `low`, 1,024-character chunks, 10 iterations), a run
-costs a few cents; `miss`, the most expensive, is estimated at about $0.15. A full sweep with
-`scripts/run_all_modes.sh` comes to roughly $0.30–0.60. These are estimates: the number of
-thinking tokens varies from run to run. Without caching, cost grows roughly with the square of
-`ITERATIONS`, because every request re-sends the whole conversation.
+With the defaults (Claude Opus 5.5, effort `low`, 1,024-character chunks, 10 iterations), expect
+about $0.04–0.07 for `1h`, $0.10–0.13 for `none` and $0.19–0.21 for `miss`; `5m` should cost about
+a cent less than `1h`. A full sweep with `scripts/run_all_modes.sh` comes to roughly $0.35–0.50.
+These figures come from the first 10 iterations of the Opus 5.5 runs at effort `medium` in
+`findings.md`. The prompt side ($0.094 for `none`, $0.039 for `1h`, $0.186 for `miss`) doesn't
+depend on effort; the number of thinking tokens does, and it varies from run to run. Without
+caching, cost grows roughly with the square of `ITERATIONS`, because every request re-sends the
+whole conversation: at 20 iterations an Opus 5.5 run cost $0.41–0.49 with `none` below effort
+`max`, and $1.24 at `max`.
 
 ## Development
 
