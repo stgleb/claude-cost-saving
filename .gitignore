@@ -9,3 +9,6 @@ __pycache__/
 
 # Temp files left by an interrupted atomic write of an experiment file
 data/*.tmp
+
+# JetBrains IDE project settings
+.idea/
