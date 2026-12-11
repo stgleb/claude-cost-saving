@@ -21,6 +21,14 @@ SYSTEM_PROMPT_TEMPLATE = (
     "happens in it. Do not add anything else."
 )
 
+# What assistant_turn and build_request do; recorded in every experiment file.
+HISTORY_POLICY = (
+    "Every request re-sends the whole conversation: each earlier passage, each earlier reply as "
+    "its text blocks only (thinking blocks are never replayed, in any mode), then the new "
+    "passage. In cached modes the new passage's block carries the request's only cache_control "
+    "marker."
+)
+
 _EXPLANATIONS = {
     "none": (
         "No cache_control markers: every request bills the whole conversation at the base "
