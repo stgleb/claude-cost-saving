@@ -2,6 +2,7 @@
 name = "cache-demo"
 version = "0.1.0"
 description = "Compare Claude prompt-caching patterns (none, 5m, 1h, forced miss) by token usage and cost."
+readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "anthropic>=2.20,<3",
