@@ -1,0 +1,24 @@
+README.md
+  s_a3328aea5af8a1::t_728f8290904d12 225
+  s_a3328aea5af8a1::t_74a275650f90a9 243-253
+requirements-dev.txt
+  s_a3328aea5af8a1::t_44855417274648 1-119
+requirements.txt
+  s_a3328aea5af8a1::t_44855417274648 1-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ae9947f3f46132aa9386078e527778891f9c1016",
+  "prompts": {},
+  "sessions": {
+    "s_a3328aea5af8a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9b7cdce0-447d-48d6-a30a-4d959469790e",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
