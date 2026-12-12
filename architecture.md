@@ -50,6 +50,7 @@ report.main:  data/*.json  ->  one comparison table per group of settings
 | `cli.py` | wires the real dependencies, prints progress, maps outcomes to exit codes | reads the environment; prints |
 | `reply_limit.py` | runs the bounded and unbounded variants under a 1h cache and compares them | reads the environment; prints |
 | `report.py` | the comparison table over saved experiments, standard library only | reads `data/` |
+| `idle_projection.py` | re-prices one saved cached run as a session with an idle break: no-break, keep, compact | reads one file; writes a PNG to `images/` |
 | `plot.py` | running-cost graphs over saved experiments, one per effort and one with every run | reads `data/`; writes `images/` |
 
 The modules that decide what to send and what it costs (`config`, `chunks`, `pricing`,
@@ -255,6 +256,40 @@ read both saved files back for the comparison.
   chunk-1470 runs in `data/` started at about 650 tokens and cached from the first request.
 - **Bounded first, and only then unbounded.** If the bounded run stops or fails, the unbounded
   run would have nothing to compare with, so it is skipped and the exit code says why.
+
+### The idle-break projection
+
+`cache-demo-idle-projection` asks what a lunch break costs a long session, and whether compacting
+before it pays. It is a projection from recorded token counts, not a run. A real expiry needs an
+idle hour, and the token arithmetic follows from the documented cache rules, which every `1h`
+run in `data/` matched.
+
+- **Built on a measured run.** The baseline must be a completed `5m` or `1h` run whose cache chain
+  never broke (each turn reads exactly what the turn before it read and wrote), so the per-turn
+  growth and output are real. Turns past its end repeat its average growth and output and are
+  flagged, and the chart shades them.
+- **keep.** After an expiry the API bills the next request as if nothing were cached: turn B+1
+  writes everything it would have read. Every later turn is unchanged, since it reads what B+1
+  wrote.
+- **compact.** The summary request goes out before the break, while the cache is warm, so it reads
+  the whole history at the cache-read price and writes only its own small instruction
+  (`COMPACTION_PROMPT_TOKENS`). Its output is the summary plus thinking, the two assumptions. Turn
+  B+1 writes the first prompt plus the summary. After that the conversation grows by the
+  measured amounts, but every turn reads a much shorter prefix. That shorter prefix accounts for
+  most of the saving, not the break itself.
+- **One cost formula.** Every request goes through `pricing.compute_cost`, with writes at the
+  baseline's TTL. `break_even_summary_tokens` searches for the longest summary that still costs
+  no more than keep, which shows how much the conclusion depends on the assumed summary size.
+- **The chart lives in `plot.py`.** `build_idle_break_figure` takes the projections duck-typed and
+  imports `idle_projection` only for type checking, so the two modules don't import each other.
+  The three variants use slots 1–3 of the reference palette (validated all-pairs). Every line is
+  also named at its end, because orange and aqua sit under 3:1 contrast on white. The no-break
+  reference is dashed and drawn on top, so it stays visible where keep costs the same per request.
+- **What it leaves out.** The system prompt here is under 100 tokens. In Claude Code the system
+  prompt and tool definitions survive compaction and are written again after any expiry, which
+  shrinks the relative saving. Output, which compaction doesn't touch, is larger there too. A
+  paid version would draw a new session id at the break, the way `miss` does, to bill an expiry
+  without waiting for one.
 
 ## What the numbers should show
 

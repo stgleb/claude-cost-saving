@@ -12,6 +12,8 @@ issues.
 at a time in a single growing conversation under one prompt-caching mode (`none`, `5m`, `1h` or
 `miss`), and records each request's token usage and cost in `data/*.json`. `cache-demo-report`
 compares the recorded runs, and `cache-demo-plot` draws them as graphs in `images/`.
+`cache-demo-idle-projection` re-prices one recorded run as a session with a lunch break, with and
+without compacting first, without calling the API.
 
 ## Commands
 
@@ -24,6 +26,7 @@ uv run pytest                                    # all tests: offline, a few sec
 uv run cache-demo --help                         # settings reference; no API call
 uv run cache-demo-report [DATA_DIR]              # comparison table of data/*.json; no API call
 uv run cache-demo-plot [DATA_DIR] [--out DIR]    # graphs of data/*.json into images/; no API call
+uv run cache-demo-idle-projection [FILE]         # lunch break: keep vs compact, table + PNG; no API call
 cp .env.example .env                             # the user then adds their own key
 uv run --env-file .env cache-demo                # PAID: one run (default CACHE_TTL=5m)
 CACHE_TTL=none uv run --env-file .env cache-demo # PAID: values set in the environment win over .env
@@ -99,6 +102,10 @@ src/cache_demo/
   reply_limit.py  cache-demo-reply-limit: the same run twice, bounded then unbounded, CACHE_TTL
                   forced to 1h, require_cache_hits=True, CHUNK_SIZE default 1470; side-by-side table
   report.py       cache-demo-report: groups runs and prints the comparison table (stdlib only)
+  idle_projection.py  cache-demo-idle-projection: re-prices a completed 5m/1h run (default the
+                  Opus xhigh 1h chunk-12000 file) as no-break, keep (cache expires after turn B)
+                  and compact (summary request on the warm cache before the break); table,
+                  break-even summary size, chart via plot.build_idle_break_figure
   plot.py         cache-demo-plot: running cost per iteration, one PNG per effort plus one with
                   every run; legend model_effort_cachemode, color = model, shade = effort,
                   line style = cache mode (matplotlib); --color-by reply-limit draws
@@ -106,6 +113,7 @@ src/cache_demo/
   __main__.py     python -m cache_demo
 scripts/run_all_modes.sh   runs the four modes, then the report
 images/                    PNGs from cache-demo-plot (cumulative_cost_<effort>.png, _all.png)
+                           and cache-demo-idle-projection (idle_break_projection_*.png)
 tests/            one test file per module; conftest.py has FakeClient (records each
                   messages.create call, replies with real anthropic.types.Message objects),
                   make_message() and a small `book` fixture

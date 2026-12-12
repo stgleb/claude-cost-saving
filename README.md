@@ -44,6 +44,7 @@ scripts/run_all_modes.sh                           # none, 5m, 1h and miss in tu
 uv run --env-file .env cache-demo-reply-limit      # bounded vs unbounded replies, 1h cache, two runs
 uv run cache-demo-report                           # compare every experiment in data/
 uv run cache-demo-plot                             # draw them as graphs in images/
+uv run cache-demo-idle-projection                  # free: a lunch break mid-session, compacted or not
 uv run cache-demo --help                           # every setting; makes no API call
 ```
 
@@ -189,6 +190,57 @@ models), so `CHUNK_SIZE` defaults to 1,470 characters here instead of 1,024.
 Each run is saved to `data/` like any other, and the command ends with a side-by-side table: words
 per reply, output tokens per request (thinking included), cache reads and writes, and input, output
 and total cost, followed by the unbounded/bounded ratios. Exit codes are the same as `cache-demo`'s.
+
+## A lunch break mid-session: compact first or not
+
+`uv run cache-demo-idle-projection` asks what an idle break costs a long session, and whether
+compacting the conversation before you leave pays off. It makes no API calls. It takes the
+measured token usage of one completed `5m` or `1h` run from `data/` and prices the same session
+three ways:
+
+- **no-break**: the run as measured. The cache never expires.
+- **keep**: the cache expires after turn B (lunch), and the history is kept as it is. Turn B+1
+  can read nothing, so it writes its whole prompt to the cache again.
+- **compact**: right before lunch, while the cache is still warm, one extra request reads the
+  history from the cache and returns a summary. After lunch, turn B+1 writes only the system
+  prompt, the summary and the new turn, and every later turn reads that shorter prefix.
+
+The default baseline is the Opus 5.5 `xhigh` `1h` run with 12,000-character chunks. It adds about
+4,400 tokens per turn and holds about 110,000 tokens at turn 25, which is close to a long Claude
+Code session. With 50 turns and the break after turn 25, the projection gives:
+
+| Variant | Total | vs no-break |
+|---|---|---|
+| no-break | $3.35 | 1.00x |
+| keep | $4.21 | 1.26x |
+| compact | $2.94 | 0.88x |
+
+Compacting before lunch saves 30% against keeping the history, and it beats no lunch at all:
+keep pays $0.93 for the turn after lunch, compact pays $0.18 for its summary and that turn, and
+every later turn reads about 108,000 fewer tokens.
+
+![A lunch break after turn 25 of 50, with and without compaction](images/idle_break_projection_claude-opus-5-5_xhigh_1h_chunk12000_turns50_break25.png)
+
+Options: `--turns`, `--break-after`, and the two assumptions, `--summary-tokens` (default 2,000)
+and `--thinking-tokens` (default 3,000, spent by the compaction request). The command prints the
+break-even summary size: compacting stays cheaper than keeping while the summary is shorter than
+about 40,000 tokens. Turns past the end of the baseline repeat its average growth and output, and
+the chart shades them. The chart goes to `images/` (`--out` to change that), and nothing is
+written to `data/`.
+
+Context size decides the saving. On the 1,470-character run (about 15,000 tokens at turn 25)
+compacting saves 6%. There the summary request and the turn after lunch cost $0.135, a little
+more than keep's $0.129 miss, and the whole saving comes from the shorter prefix afterwards.
+
+What the projection leaves out:
+
+- In Claude Code the system prompt and tool definitions, often tens of thousands of tokens,
+  survive compaction, and any expiry writes them again. Here the system prompt is under 100
+  tokens, so only the history counts.
+- A summary loses detail. This measures cost, not the quality of the work after lunch.
+- Claude Code turns produce more output than these one-sentence replies. Compaction doesn't change
+  output, so that lowers the percentage saved, not the dollars.
+- The summary and thinking sizes are assumptions; only a paid run measures them.
 
 ## Rough cost
 
