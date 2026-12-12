@@ -1,0 +1,21 @@
+AGENTS.md
+  s_d0663d2f47ba85::t_07d4e30a7ff1d1 3-7
+architecture.md
+  s_d0663d2f47ba85::t_78b6de85cab1f4 335
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9980cdcd8d89de9cc9e27f69a5c5a0b812972c06",
+  "prompts": {},
+  "sessions": {
+    "s_d0663d2f47ba85": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c54a13a7-7e1b-4568-8cba-b90d74f85be2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
