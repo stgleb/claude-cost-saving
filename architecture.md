@@ -332,7 +332,7 @@ Claude Haiku 5.5). Sent twice without caching it costs 2x, so a 5-minute write b
 one read and a 1-hour write needs two. With the default ten iterations the expected ranking is
 5m < 1h < none < miss, with `miss` paying about twice what `none` pays for prompts. With three
 iterations `1h` costs more than `none`. A token model produced these figures. Thirty-six paid runs
-at 20 iterations confirmed 1h < none < miss and the 2x prompt cost of `miss` (`findings.md`);
+at 20 iterations confirmed 1h < none < miss and the 2x prompt cost of `miss` (`cache-demo-report`);
 nobody has measured `5m` or a three-iteration run yet.
 
 ## Limitations
