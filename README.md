@@ -1,304 +1,254 @@
-# cache-demo
+# cache-demo: prompt caching on Claude, measured
 
-What does prompt caching actually save on Claude, and what does a cache miss cost? This demo
-sends *Alice's Adventures in Wonderland* to Claude one chunk at a time in a single growing
-conversation, under one of four caching patterns, and records the token usage and dollar cost of
-every request in a self-contained JSON file in `data/`. A report then compares the runs side by
-side.
+`cache-demo` sends *Alice's Adventures in Wonderland* to Claude one passage at a time in a single
+growing conversation and records what every request costs. We ran it 51 times on 2026-12-11 and
+12 across Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5, for $33.20, to measure what prompt caching
+saves and what a miss costs. Measured figures come from the run files in `data/`; figures derived
+from their token counts say "computed". Prices are from the
+[pricing page](https://platform.claude.com/docs/en/about-claude/pricing) as of 2026-12-11. To
+repeat a run, see [Run it yourself](#run-it-yourself).
 
-## The four cache modes
+## Why a long conversation needs a cache
 
-Choose one with `CACHE_TTL`. Every mode sends the same conversation; only the cache marker and the
-first line of the system prompt differ. Multipliers are relative to the base input price ($4 per
-million tokens on Claude Opus 5.5).
+The API keeps no state between requests. Each turn
+[sends the whole conversation again](https://platform.claude.com/docs/en/build-with-claude/context-windows),
+and the model processes all of it again. Output turns into input: the reply to turn *n* goes back
+as history in request *n*+1, so you pay for it once as output and again as input on every later
+turn. In total, our 20-turn runs sent 10.6 times their last prompt, the 50-turn runs 25.4 times.
 
-| `CACHE_TTL` | What the request carries | What the prompt costs |
+A cache charges a token once to write it, then a fraction per read (USD per million tokens):
+
+| Model | Input | 5-minute write | 1-hour write | Cache read | Output |
+|---|---|---|---|---|---|
+| Opus 5.5 | 4.00 | 5.00 | 8.00 | 0.20 | 20.00 |
+| Sonnet 5.5 | 2.00 | 2.50 | 4.00 | 0.10 | 10.00 |
+| Haiku 5.5 | 0.10 | 0.125 | 0.20 | 0.01 | 0.50 |
+
+A 5-minute write costs 1.25 times the input price and pays for itself after one read; a 1-hour
+write costs twice the input price and needs two. On Opus, a token added at turn 25 of 50 costs
+$104 per million over the session without a cache and $13 with the 1-hour cache (computed). The
+50-turn lunch-break session below cost $3.34; without cache reads, the same tokens would cost
+$22.96 (computed).
+
+## What the cache stores: the prefill
+
+A request runs in two phases. In *prefill*, the model reads the whole prompt and computes a key
+and a value for every token at every layer, each depending on the tokens before it. The whole
+prompt is known up front, so the model processes all its tokens at once, in large matrix-matrix
+multiplications that saturate the GPU's compute. That makes prefill the compute-heavy phase, and
+its work grows with prompt length. In *decode*, the model writes the reply one token at a time.
+Each step multiplies one new query against the stored keys and values, a matrix-vector product
+bound by memory bandwidth. The *KV cache* holds those keys and values, so the model computes them
+once per token:
+
+![KV caching: prefill computes keys and values for all prompt tokens and stores them in cache memory; each decode step computes them for one new token and restores the rest from the cache](https://developer-blogs.nvidia.com/wp-content/uploads/2023/11/key-value-caching_.png)
+
+*Figure from NVIDIA's [Mastering LLM Techniques: Inference Optimization](https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/).*
+
+Prompt caching keeps the keys and values of a prompt prefix after the request ends. A request
+that starts with the same prefix skips prefill for it and pays the read price instead. The cache
+holds only input: the reply comes out of decode, and it enters the cache when the next request
+sends it back. One changed byte invalidates everything after it. An entry belongs to one model,
+expires 5 minutes or 1 hour after its last use, and needs at least 512 tokens on the 5.5 models
+([Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)).
+
+## Session layout and what breaks the cache
+
+The API reads a request as tools, then system, then messages. Claude Code fills that order in
+three layers, the least changing first
+([How Claude Code uses prompt caching](https://code.claude.com/docs/en/prompt-caching)):
+
+| Layer | Content | Changes when |
 |---|---|---|
-| `none` | no `cache_control` | the whole conversation at the input price (1x), on every request |
-| `5m` | `cache_control: {type: ephemeral}` on the newest message | earlier turns are read from cache (0.05x; 0.1x on Haiku 5.5); only the new tokens are written (1.25x) |
-| `1h` | `cache_control: {type: ephemeral, ttl: "1h"}` on the newest message | the same reads; new tokens are written at the 1-hour price (2x) |
-| `miss` | the same marker as `1h`, but the first line of the system prompt changes every iteration | nothing is ever read back: the whole prompt is written at 2x on every request. This simulates an expired cache, the worst case. |
+| System prompt | Core instructions, tool definitions | The set of loaded tool definitions changes |
+| Project context | CLAUDE.md, auto memory, unscoped rules | Session starts, or after `/clear` or `/compact` |
+| Conversation | Your messages, Claude's responses, tool results | Every turn |
 
-The first line of the system prompt is a random 8-character session id. In `none`, `5m` and `1h`
-it stays the same for the whole run, so two runs never share cache entries. In `miss` it changes
-on every iteration. Caching matches prompts by prefix, so a different first token means every
-request misses.
+![Four turns: each reads the previous request from cache, until a changed system prompt on turn 4 reprocesses everything](https://mintcdn.com/claude-code/_xqph1dUOslCOwsj/images/prompt-caching-prefix-dark.svg?w=2500&fit=max&auto=format&n=_xqph1dUOslCOwsj&q=85&s=5d25bb3004386308a3545d120fcc3eb4)
 
-## Quickstart
+*Diagram from [How Claude Code uses prompt caching](https://code.claude.com/docs/en/prompt-caching).*
 
-You need [uv](https://docs.astral.sh/uv/) (it fetches Python 3.12 if you don't have it) and a
-Claude API key from the [Claude Console](https://platform.claude.com/).
+`cache-demo` has a short system prompt, no tools or project context, and a conversation of
+passages and replies with one cache marker on the newest passage. Change one layer and the next
+request recomputes it and every layer after it. In Claude Code, these actions make the next turn
+miss part or all of the cache:
 
-```bash
-uv sync
-cp .env.example .env               # then put your key after ANTHROPIC_API_KEY=
-uv run --env-file .env cache-demo  # one run with the defaults (CACHE_TTL=5m)
-```
+- switching models, including `opusplan` toggles, skills that set a model, and automatic fallback;
+- changing effort, except on Fable 5.1 or later and the 5.5 models with an API key or a
+  subscription;
+- turning fast mode on or off;
+- adding or removing tools that load upfront, such as connecting an MCP server, enabling a plugin
+  that brings one, or denying a whole tool (tool search, the default, keeps the list fixed);
+- `/compact`, which replaces the history with a summary;
+- removing the oldest images and PDFs once a request would pass the limit;
+- upgrading Claude Code, when the new version changes the system prompt or tools.
 
-Every run makes real API calls and costs money; see [Rough cost](#rough-cost). If your shell
-already exports `ANTHROPIC_API_KEY`, that key is used and billed, not the one in `.env`.
+Editing files or CLAUDE.md mid-session, changing permission mode or output style, invoking skills
+or commands, `/recap`, `/rewind` and spawning subagents keep the cache.
 
-```bash
-CACHE_TTL=miss uv run --env-file .env cache-demo   # a variable set like this wins over .env
-scripts/run_all_modes.sh                           # none, 5m, 1h and miss in turn, then the report
-uv run --env-file .env cache-demo-reply-limit      # bounded vs unbounded replies, 1h cache, two runs
-uv run cache-demo-report                           # compare every experiment in data/
-uv run cache-demo-plot                             # draw them as graphs in images/
-uv run cache-demo-idle-projection                  # free: a lunch break mid-session, compacted or not
-uv run --env-file .env cache-demo-idle-break       # the same break measured: three 50-turn runs (~$10.50)
-uv run cache-demo --help                           # every setting; makes no API call
-```
+## The experiment
 
-## Settings
+Every mode sends the same conversation. The modes differ in the cache marker and in the system
+prompt's first line, a random session id:
 
-Settings are environment variables, or lines in `.env`. A variable already set in your shell takes
-precedence over the same line in `.env`, even when it is empty. Invalid values are all reported at
-once, before any API call, and the command exits with code 2.
-
-| Variable | Default | Allowed |
+| `CACHE_TTL` | The request carries | The prompt costs |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | required | your API key |
-| `CLAUDE_MODEL` | `claude-opus-5-5` | a model with a price row in `src/cache_demo/pricing.py` |
-| `CLAUDE_EFFORT` | `low` | `low`, `medium`, `high`, `xhigh`, `max` |
-| `CACHE_TTL` | `5m` | `none`, `5m`, `1h`, `miss` (case-insensitive) |
-| `CHUNK_SIZE` | `1024` | characters of the book added per iteration, at least 1 |
-| `ITERATIONS` | `10` | requests in the conversation, at least 1 |
-| `REPLY_LIMIT` | `bounded` | `bounded` (one sentence of at most 25 words) or `unbounded` (a summary with no length limit) |
+| `none` | no marker | every token at the input price |
+| `5m` | a marker on the newest message | reads at 0.05x (Haiku 0.1x), new tokens written at 1.25x |
+| `1h` | the same marker, `ttl: "1h"` | the same reads, writes at 2x |
+| `miss` | the `1h` marker, a new session id each turn | the whole prompt at 2x, every turn |
 
-Run `cache-demo` from the repository root: it reads `alice_in_wonderland.txt` and writes to
-`data/` relative to the current directory.
+The grid crossed the three models with efforts `medium`, `high`, `xhigh` and `max` and modes
+`none`, `1h` and `miss`: 36 runs of 20 turns with 1,024-character passages, for $9.47. It skips
+Opus `max` `miss`, adds one Haiku `low` `miss` run, and has no `5m`. All 720 requests ended with
+`end_turn`. Follow-ups: reply-limit pairs ($4.06), model comparisons ($9.04) and three
+lunch-break runs ($10.62).
 
-## What a run does
+## A bigger model with a cache, or a smaller one without
 
-Iteration *n* appends the book's *n*-th chunk as a new user message and sends the whole
-conversation, with adaptive thinking and the chosen effort, asking for a summary: one sentence of
-at most 25 words, or of any length with `REPLY_LIMIT=unbounded`. The limit applies to the reply's
-text only; thinking is set by the effort. The
-reply's text is appended to the conversation for the next iteration; thinking blocks are never
-sent back, in any mode. In the cached modes the only cache marker is on the newest message, so each
-request reads what the previous one cached and writes only the new tokens.
+Two pairs of longer runs set Opus `xhigh` `1h` against a cheaper model that missed on every turn:
 
-The run ends after `ITERATIONS` requests, or earlier if the book runs out. A refusal or a reply
-without text stops the run (exit code 1), an API error fails it (exit code 1), and Ctrl-C
-interrupts it (exit code 130). Whatever happens, the experiment file records it.
+| Against | Passage (characters) | Turns | Opus | The other | Opus cheaper from |
+|---|---|---|---|---|---|
+| Sonnet `medium` `miss` | 1,470 | 30 | $0.423 | $1.095 | turn 9 |
+| Haiku `medium` `miss` | 12,000 | 45 | $2.912 | $3.673 | turn 38 |
 
-A prompt shorter than the model's minimum cacheable length (512 tokens on Claude Opus 5.5) is
-never cached. With the default 1,024-character chunks, iteration 1 is below that minimum in every
-mode, and the iteration carries a note saying so.
+In `miss` mode each turn writes its whole, growing prompt at twice the input price, so the
+running cost curves up. Haiku's prompt passed 100,000 tokens at turn 23, where Haiku 5.5 starts
+billing the whole request at five times its base rates. These runs pit a working cache against a
+broken one: with its cache, Haiku `medium` `1h` was the cheapest grid run at $0.0031, about 400
+times below Opus `max` `none` ($1.24).
 
-In `5m` and `1h` mode every request should read everything the previous request read or wrote.
-One that reads less carries a note such as `cache miss at iteration 7: read 0 of the 2,980 tokens
-cached by iteration 6`.
+![Opus xhigh 1h vs Sonnet medium miss: Opus cheaper from turn 9](images/compare_opus-xhigh-1h_vs_sonnet-medium-miss_chunk1470.png)
 
-## How costs are computed
+![Opus xhigh 1h vs Haiku medium miss, 12,000-character passages: Opus cheaper from turn 38](images/compare_opus-xhigh-1h_vs_haiku-medium-miss_chunk12000loop.png)
 
-Each response reports its tokens in four billed categories: uncached input, cache writes
-(5-minute or 1-hour), cache reads, and output (which includes thinking). The cost of a request is
+## What the cache saved
 
-```
-uncached × input + write_5m × 5m_write + write_1h × 1h_write + read × cache_read + output × output
-```
+Effort moved the prompt bill by 2.1% or less, so a 20-turn run's prompt cost depends on the model
+and the mode:
 
-with prices per million tokens. For Claude Opus 5.5:
+| Model | `none` | `1h` | `miss` | `1h` saves | `miss` adds |
+|---|---|---|---|---|---|
+| Opus 5.5 | $0.350–0.352 | $0.0842–0.0844 | $0.696–0.701 | 76% | 99% |
+| Sonnet 5.5 | $0.175–0.177 | $0.0419–0.0428 | $0.348–0.352 | 76% | 99% |
+| Haiku 5.5 | $0.0087–0.0088 | $0.0025 | $0.0173–0.0175 | 71% | 99% |
 
-| input | 5-minute write | 1-hour write | cache read | output |
-|---|---|---|---|---|
-| $4 | $5 (1.25x) | $8 (2x) | $0.20 (0.05x) | $20 |
+In a `1h` run, cache reads supplied 90% of the prompt tokens. Haiku saves less because its reads
+cost 0.1 times the input price, against 0.05 for Opus and Sonnet. `miss` paid 1.98 to 1.99 times
+what `none` paid for the prompt. Total cost ranked `1h` < `none` < `miss` in all 11 cells that
+ran the three modes.
 
-The **no-cache baseline** prices the same tokens as if nothing were cached, with every prompt token
-at the input price; `saved = baseline - cost`. Prices were copied from the
-[pricing page](https://platform.claude.com/docs/en/about-claude/pricing) on 2026-12-11 into
-`src/cache_demo/pricing.py`, and every experiment file stores the price row it used, so old
-results stay readable after prices change.
+## Output: the part the cache can't touch
 
-## Reading the results
+Output, thinking included, never comes from the cache.
+[Effort](https://platform.claude.com/docs/en/build-with-claude/effort) sets how much the model
+thinks, so higher effort leaves the cache a smaller share of the bill:
 
-Each iteration prints one line. For example (illustrative numbers):
-
-```
- 3/10 | prompt 983 | uncached 3 | write 319 | read 661 | out 64 | $0.0030 | session $0.0103 | saved 13%
-```
-
-`prompt` is everything the model read (`uncached + write + read`), `$` is this request's cost,
-`session` is the running total, and `saved` is the running saving against the no-cache baseline
-(negative when caching costs more).
-
-Each run writes `data/<UTC time>_<model>_<effort>_<ttl>_<reply limit>_chunk<N>_iter<N>_<run id>.json`
-and rewrites it after every iteration, so an interrupted run still leaves valid JSON. Runs of
-`cache-demo-idle-break` add a tag such as `idle-keep-b25` before the run id. The file
-(`schema_version` 3) holds:
-
-- `description`, `status` (`running`, `completed`, `stopped`, `failed` or `interrupted`) and
-  `status_reason`
-- `environment`: model, effort, chunk size, cache mode and its explanation, reply limit, request
-  settings, the source file's name, length and SHA-256, the system prompt template used, the history
-  policy, and library versions; idle-break runs add an `idle_break` block (variant, break turn,
-  the compaction instruction)
-- `pricing`: the price row used, with its source and date
-- `iterations`: for each request, its kind (`turn`, or `compaction` for the summary request of
-  an idle-break run), the session id, chunk offsets and preview, request id, latency, stop reason,
-  reply, normalized and raw usage, cost, cache hit ratio, notes, and running session totals
-- `summary`: turns completed, requests sent, token and cost totals, the saving against the
-  baseline, and the overall cache hit ratio
-
-Files written before `REPLY_LIMIT` existed have `schema_version` 1, no reply limit in their name or
-environment, and count as `bounded`. Version 2 has no `kind` or `requests`; every entry is a turn.
-The report and the graphs read all three versions.
-
-`uv run cache-demo-report` groups runs that share a model, effort, chunk size and iteration count,
-and lists the modes in the order none, 5m, 1h, miss, bounded before unbounded. Each row shows the
-reply limit, tokens, cache hit ratio, input, output and total cost, the saving against the run's
-own baseline, and the cost relative to the group's `none` run with the same reply limit.
-`cache-demo-report --help` explains every column.
-
-`uv run cache-demo-plot` draws the same runs as graphs: each run is one line showing the total
-it had spent after each iteration. It writes one PNG per effort level
-(`images/cumulative_cost_<effort>.png`) and one with every run
-(`images/cumulative_cost_all.png`). The legend labels each line `model_effort_cachemode`, for
-example `claude-opus-5-5_high_1h`, with `_unbounded` appended for unbounded runs. Color shows the
-model, shade the effort (darker is higher) and line style the cache mode (solid `none`, dash-dot
-`5m`, dashed `1h`, dotted `miss`); unbounded runs are drawn with dots. The
-cost axis is logarithmic, because the runs in `data/` span about 400x. Pass a different folder
-as the first argument, or `--out DIR` to write the PNGs somewhere else. `--color-by reply-limit`
-colors lines by reply limit instead (bounded blue, unbounded red), for a folder holding just a
-`cache-demo-reply-limit` pair; other runs with the same reply limit would share a color.
-
-![Running cost of every run in data/](images/cumulative_cost_all.png)
-
-### What to expect
-
-With the defaults, total cost should rank **5m < 1h < none < miss**, with `miss` paying roughly
-twice what `none` pays for the prompt. That ranking needs enough iterations. A 1-hour write costs
-2x the input price, so a token must be read back at least twice before 1-hour caching beats no
-caching; 5-minute caching (1.25x) breaks even after one read. Tokens added near the end of a run
-are read back only once or twice, so with very few iterations (3, say) `1h` costs more than
-`none`.
-
-`findings.md` has the measured results of 36 runs at 20 iterations. `1h` cost 0.28x–0.89x of
-`none` and `miss` 1.27x–1.96x. Caching discounts only the prompt, so the more the model thinks, the
-closer both ratios get to 1x.
-
-## Bounded vs unbounded replies
-
-`uv run --env-file .env cache-demo-reply-limit` asks whether the reply limit in the system prompt
-saves money. It makes two paid runs with the same settings: first `REPLY_LIMIT=bounded` (one
-sentence of at most 25 words), then `unbounded` (a summary of any length). The limit applies to the
-visible reply only; thinking still follows `CLAUDE_EFFORT`.
-
-Both runs use the 1-hour cache, whatever `CACHE_TTL` says, and every request must hit it. The first
-request must write the cache, and each later request must read everything the previous one read or
-wrote. A miss stops the run, and if the bounded run doesn't complete, the unbounded run is skipped.
-The first request needs at least the model's minimum cacheable length (512 tokens on the 5.5
-models), so `CHUNK_SIZE` defaults to 1,470 characters here instead of 1,024.
-
-Each run is saved to `data/` like any other, and the command ends with a side-by-side table: words
-per reply, output tokens per request (thinking included), cache reads and writes, and input, output
-and total cost, followed by the unbounded/bounded ratios. Exit codes are the same as `cache-demo`'s.
-
-## A lunch break mid-session: compact first or not
-
-`uv run cache-demo-idle-projection` asks what an idle break costs a long session, and whether
-compacting the conversation before you leave pays off. It makes no API calls. It takes the
-measured token usage of one completed `5m` or `1h` run from `data/` and prices the same session
-three ways:
-
-- **no-break**: the run as measured. The cache never expires.
-- **keep**: the cache expires after turn B (lunch), and the history is kept as it is. Turn B+1
-  can read nothing, so it writes its whole prompt to the cache again.
-- **compact**: right before lunch, while the cache is still warm, one extra request reads the
-  history from the cache and returns a summary. After lunch, turn B+1 writes only the system
-  prompt, the summary and the new turn, and every later turn reads that shorter prefix.
-
-The default baseline is the Opus 5.5 `xhigh` `1h` run with 12,000-character chunks. It adds about
-4,400 tokens per turn and holds about 110,000 tokens at turn 25, which is close to a long Claude
-Code session. With 50 turns and the break after turn 25, the projection gives:
-
-| Variant | Total | vs no-break |
+| Effort | `1h` vs `none` | `miss` vs `none` |
 |---|---|---|
-| no-break | $3.35 | 1.00x |
-| keep | $4.21 | 1.26x |
-| compact | $2.94 | 0.88x |
+| `medium`, `high` | 0.28x–0.35x | 1.82x–1.96x |
+| `xhigh` | 0.36x–0.50x | 1.74x–1.91x |
+| `max` | 0.66x–0.89x | 1.27x–1.57x |
 
-Compacting before lunch saves 30% against keeping the history, and it beats no lunch at all:
-keep pays $0.93 for the turn after lunch, compact pays $0.18 for its summary and that turn, and
-every later turn reads about 108,000 fewer tokens.
+`medium` and `high` wrote about as much: 137 output tokens per request on Opus and 58 on Sonnet,
+averaged over both. `xhigh` raised that to 392 and 216. Haiku stayed under 140 until `max`, then
+wrote about 3,400.
 
-Options: `--turns`, `--break-after`, and the two assumptions, `--summary-tokens` (default 2,000)
-and `--thinking-tokens` (default 3,000, spent by the compaction request). The command prints the
-break-even summary size: compacting stays cheaper than keeping while the summary is shorter than
-about 40,000 tokens. Turns past the end of the baseline repeat its average growth and output, and
-the chart shades them. The chart goes to `images/` (`--out` to change that), and nothing is
-written to `data/`. The repository keeps only the measured chart below, not the projected ones.
+`cache-demo` sends back reply text alone, so sessions grew 408–418 tokens per turn at every
+effort. Sending the
+[thinking](https://platform.claude.com/docs/en/build-with-claude/thinking#thinking-and-the-context-window)
+back as well would make an Opus `max` session grow 5.4 times faster and cost 41% more (computed).
 
-Context size decides the saving. On the 1,470-character run (about 15,000 tokens at turn 25)
-compacting saves 6%. There the summary request and the turn after lunch cost $0.135, a little
-more than keep's $0.129 miss, and the whole saving comes from the shorter prefix afterwards.
+Reply length adds output too. Three pairs of Opus `1h` runs with 1,470-character passages set
+`bounded` replies (at most 25 words) against `unbounded` ones. At `medium`, 10 turns cost $0.092
+with 24-word replies and $0.156 with 209-word replies
+([chart](images/compare_opus-medium-1h_bounded_vs_unbounded_chunk1470.png)). At `max` they cost
+$0.447 and $1.115, as output rose from 1,978 to 5,148 tokens per request, most of it thinking. A
+20-turn `unbounded` `max` run stopped at turn 8, when one request spent all 16,000 `max_tokens`
+and returned no text.
 
-What the projection leaves out:
+![Opus max, 1h: bounded replies vs unbounded replies, which stopped at turn 8](images/compare_opus-max-1h_bounded_vs_unbounded_chunk1470.png)
 
-- In Claude Code the system prompt and tool definitions, often tens of thousands of tokens,
-  survive compaction, and any expiry writes them again. Here the system prompt is under 100
-  tokens, so only the history counts.
-- A summary loses detail. This measures cost, not the quality of the work after lunch.
-- Claude Code turns produce more output than these one-sentence replies. Compaction doesn't change
-  output, so that lowers the percentage saved, not the dollars.
-- The summary and thinking sizes are assumptions; only a paid run measures them.
+## A lunch break: compact while the cache is warm
 
-### Measuring it: `cache-demo-idle-break`
+Three paid runs played out a 50-turn Opus `xhigh` `1h` session with 12,000-character passages
+that loses its cache after turn 25, as a lunch break past the TTL would:
 
-`uv run --env-file .env cache-demo-idle-break` runs the three variants for real, one after the
-other, with the same settings. The defaults are Opus 5.5 (`CLAUDE_MODEL`), the effort in
-`CLAUDE_EFFORT`, a 1-hour cache, 12,000-character chunks, 50 turns and a break after turn 25
-(`BREAK_AFTER`). The book starts again when the session outlasts it. Those are three paid runs:
-expect about $10–11 at effort `xhigh`.
+| Variant | At the break | Total | vs no-break |
+|---|---|---|---|
+| no-break | nothing | $3.34 | 1.00x |
+| keep | turn 26 writes the whole history again | $4.20 | 1.26x |
+| compact | a summary made on the warm cache replaces the history | $3.08 | 0.92x |
 
-- The break is simulated, not waited for. From turn B+1 on, the session id on the first line of
-  the system prompt changes, so nothing cached before the break can be read. The bill is the one
-  an expired cache produces.
-- In compact, one extra request goes out after turn B, with the session's system prompt and
-  history and a user message asking for a summary of at most 1,500 words. It reads the warm cache.
-  Its reply, after a one-line preamble, becomes the only message of the history from turn B+1 on.
-  Thinking blocks are never replayed.
-- Every other request must read everything cached before it. An unplanned miss stops the run and
-  skips the rest, and so does a summary cut off by `max_tokens`.
-
-Measured on 2026-12-12 with the defaults at effort `xhigh` ($10.62 for the three runs):
-
-| Variant | Total | vs no-break |
-|---|---|---|
-| no-break | $3.34 | 1.00x |
-| keep | $4.20 | 1.26x |
-| compact | $3.08 | 0.92x |
-
-Compacting before lunch saved 27% against keeping the history. The summary ran to 2,364 words
-(5,164 tokens), longer than the 1,500 asked for and than the projection assumed. Fed that size,
-the projection matches the measured totals to within 1.2% (`findings.md`).
+Keep's turn 26 wrote 114,580 tokens for $0.92, against $0.06 on a warm cache. Compact's summary
+request read 110,365 cached tokens for $0.02 and cost $0.19 in all, $0.16 of it for 8,212 output
+tokens: 3,048 of thinking and a 2,364-word summary, where we asked for 1,500 words. Turn 26 then
+sent 9,428 tokens, and compact's running total dropped below no-break's at turn 37. Compacting
+cost 27% less than keeping the history and 8% less than no break. `cache-demo-idle-projection`
+reproduces these totals within 1.2% and finds compacting cheaper than keeping while the summary
+stays under about 40,500 tokens (computed). Claude Code's `/compact` works the same way: on a
+warm cache its summary request reads the history from the cache, and after a break past the TTL
+it processes the whole history again.
 
 ![Measured: a lunch break after turn 25 of 50](images/idle_break_measured_claude-opus-5-5_xhigh_1h_chunk12000_turns50_break25.png)
 
-Each run is saved to `data/` with `idle-<variant>-b<B>` in its name. The command ends with the
-comparison table, the measured summary request (cached tokens read, output and thinking tokens,
-summary words) and a chart in `images/idle_break_measured_*.png`. To redraw both from saved runs
-for free, run `uv run cache-demo-idle-break --compare FILE FILE FILE`.
+## Choosing and checking the TTL
 
-## Rough cost
-
-With the defaults (Claude Opus 5.5, effort `low`, 1,024-character chunks, 10 iterations), expect
-about $0.04–0.07 for `1h`, $0.10–0.13 for `none` and $0.19–0.21 for `miss`; `5m` should cost about
-a cent less than `1h`. A full sweep with `scripts/run_all_modes.sh` comes to roughly $0.35–0.50.
-These figures come from the first 10 iterations of the Opus 5.5 runs at effort `medium` in
-`findings.md`. The prompt side ($0.094 for `none`, $0.039 for `1h`, $0.186 for `miss`) doesn't
-depend on effort; the number of thinking tokens does, and it varies from run to run. Without
-caching, cost grows roughly with the square of `ITERATIONS`, because every request re-sends the
-whole conversation: at 20 iterations an Opus 5.5 run cost $0.41–0.49 with `none` below effort
-`max`, and $1.24 at `max`.
-
-## Development
+Pick the TTL from the gap between requests: `5m` under 5 minutes, `1h` up to an hour
+([docs](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#1-hour-cache-duration)).
+Claude Code's main conversation gets `1h` on a subscription within plan usage and `5m` otherwise;
+`CLAUDE_CODE_PROMPT_CACHE_TTL` overrides it. Claude Code reports cache writes under
+`ephemeral_1h_input_tokens` or `ephemeral_5m_input_tokens`:
 
 ```bash
-uv run pytest
+claude -p "hello" --output-format json | jq .usage.cache_creation
 ```
 
-The tests run offline: a fake client returns real SDK response objects. `AGENTS.md` has the code
-map and the project rules, and `architecture.md` explains the design choices. `CHANGELOG.md`
-records what changed and why.
+## What to do
+
+- Keep each request a byte-for-byte prefix of the next, and mark the newest block.
+- Pick the model and effort when the session starts.
+- Choose the TTL from the gap between requests.
+- Compact before a break past the TTL. In Claude Code, `/rewind` drops a dead end and lands on a
+  cached prefix.
+- Set reply length and effort per task: the cache can't discount output.
+- Leave headroom under `max_tokens`. Haiku `max` used 13,289 of 16,000 on one request.
+- Check `cache_read_input_tokens` after changing how you build prompts. A broken prefix raises no
+  error; the bill grows.
+
+Not covered here: the `5m` TTL, gaps over 5 minutes, time to first token, tools, images, several
+cache markers, replayed thinking, and repeat runs per grid cell.
+
+## Run it yourself
+
+You need [uv](https://docs.astral.sh/uv/) and a Claude API key from the
+[Claude Console](https://platform.claude.com/). Every run calls the API and costs money. If your
+shell exports a key, the run uses and bills that key instead of the one in `.env`.
+
+```bash
+uv sync
+cp .env.example .env                              # add your key after ANTHROPIC_API_KEY=
+uv run --env-file .env cache-demo                 # one run with the defaults
+CACHE_TTL=miss uv run --env-file .env cache-demo  # shell variables win over .env
+scripts/run_all_modes.sh                          # none, 5m, 1h and miss, then the report
+uv run --env-file .env cache-demo-reply-limit     # bounded vs unbounded replies
+uv run --env-file .env cache-demo-idle-break      # the lunch break: three runs, ~$10.50
+uv run cache-demo-idle-projection                 # free: the lunch break, priced from a saved run
+uv run cache-demo-report                          # free: compare every run in data/
+uv run cache-demo-plot                            # free: redraw the charts in images/
+uv run cache-demo --help                          # every setting and exit code
+```
+
+With the defaults (Opus 5.5, effort `low`, `5m`, 1,024-character passages, 10 iterations,
+`bounded` replies), expect about $0.04–0.07 per run with `1h` (a cent less with `5m`),
+$0.10–0.13 with `none`, $0.19–0.21 with `miss`, and $0.35–0.50 for a full sweep.
+
+Each run writes `data/<UTC time>_<model>_<effort>_<ttl>_<reply limit>_chunk<N>_iter<N>_<run id>.json`
+and rewrites it after every iteration, so an interrupted run still leaves valid JSON; `AGENTS.md`
+lists its fields. `cache-demo-plot` also draws efforts [`low`](images/cumulative_cost_low.png),
+[`medium`](images/cumulative_cost_medium.png) and [`xhigh`](images/cumulative_cost_xhigh.png), and
+[every run at once](images/cumulative_cost_all.png).
+
+`uv run pytest` runs the tests offline. `AGENTS.md` holds the code map and rules,
+`architecture.md` the design, and `CHANGELOG.md` the history.
