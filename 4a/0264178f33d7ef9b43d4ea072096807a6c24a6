@@ -1,0 +1,25 @@
+data/20261211T225852Z_claude-opus-5-5_max_1h_bounded_chunk1470_iter10_c039a9.json
+  s_25d9d32f1cbd69::t_3032ab8fed6f4a 1-841
+data/20261211T230132Z_claude-opus-5-5_max_1h_unbounded_chunk1470_iter10_e7e348.json
+  s_25d9d32f1cbd69::t_768ebe50ae4cee 1-841
+data/20261211T232122Z_claude-opus-5-5_max_1h_bounded_chunk1470_iter20_412cd9.json
+  s_25d9d32f1cbd69::t_3e57d15ab944a7 1-1611
+data/20261211T232630Z_claude-opus-5-5_max_1h_unbounded_chunk1470_iter20_b9542c.json
+  s_25d9d32f1cbd69::t_e29ec9efffebe6 1-687
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4a0264178f33d7ef9b43d4ea072096807a6c24a6",
+  "prompts": {},
+  "sessions": {
+    "s_25d9d32f1cbd69": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_25d9d32f1cbd69",
+        "model": "unknown"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
