@@ -6,7 +6,6 @@
 
     uv run .claude/skills/plotting-experiment-costs/scripts/plot_costs.py [DATA_DIR] [--out DIR]
 
-
 Each run becomes one line: the total USD it had spent after each iteration. One PNG per
 effort level, plus one with every run. A line's legend label is model_effort_cachemode,
 with _unbounded appended for runs whose replies had no length limit. Color follows the
