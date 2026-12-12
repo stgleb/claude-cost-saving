@@ -24,8 +24,8 @@ Update this section whenever the state below changes.
   `cache-demo-reply-limit`, `cache-demo-idle-projection`, `cache-demo-idle-break`,
   `scripts/run_all_modes.sh`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `architecture.md` and this
   file.
-- Branches: `reply-limit-driver` (pushed) holds the reply-limit work; `idle-break-projection`, off
-  it and not pushed, holds the idle-break work and schema 3. Neither is merged into `main`.
+- On 2026-12-12 `idle-break-projection` (the idle-break work and schema 3) was merged into
+  `main` and pushed, together with `reply-limit-driver` under it.
 - The idle-break question is answered (`findings.md`): in a 50-turn Opus `xhigh` 1h session that
   loses its cache after turn 25, keep cost $4.20, compact $3.08 and no break $3.34. The projection,
   fed the measured summary size, matched within 1.2%.
@@ -52,9 +52,6 @@ measure it. Total cost should rank 5m < 1h < none < miss.
 **Reply-limit results.** Three `cache-demo-reply-limit` pairs sit in `data/` with their graphs,
 but `findings.md` doesn't describe them yet. The shell exports `CLAUDE_EFFORT`, which wins over
 `.env`.
-
-**Merging.** `idle-break-projection` waits on the owner's decision to push and merge it, with
-`reply-limit-driver` under it.
 
 ### Known issues
 
