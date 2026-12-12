@@ -1,0 +1,29 @@
+caching.md
+  s_70c5b56d3fbb4e::t_024d6b39857cf8 1-18,20-76,80-111,113-151,156-212,214,218,221-222,224-226,238-243,246-254,256-404,406-414
+  s_70c5b56d3fbb4e::t_01ff440d767917 112,152-155,213,215-217,219-220,223,227-234,244-245,255
+  s_70c5b56d3fbb4e::t_2ab9daa1c47443 235-237,405
+  s_70c5b56d3fbb4e::t_fee5e42d60ae30 19,77-79
+CHANGELOG.md
+  s_70c5b56d3fbb4e::t_b1cfe5fc93bcd6 27-29,98-104
+  s_70c5b56d3fbb4e::t_3fff87aeba2fbe 105
+README.md
+  s_70c5b56d3fbb4e::t_b1cfe5fc93bcd6 181-183,306-308
+AGENTS.md
+  s_70c5b56d3fbb4e::t_b1cfe5fc93bcd6 4-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "739ece430171a207347e4812c18ced4149172dae",
+  "prompts": {},
+  "sessions": {
+    "s_70c5b56d3fbb4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b2112f65-ab3b-4c5e-b0c5-5f056d689e31",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
