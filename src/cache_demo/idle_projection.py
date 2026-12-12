@@ -23,7 +23,7 @@ from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
 
-from cache_demo.plot import write_idle_break_graph
+from cache_demo.idle_chart import write_idle_break_graph
 from cache_demo.pricing import PRICING, Cost, TokenUsage, compute_cost
 from cache_demo.report import READABLE_SCHEMAS, format_table
 

@@ -40,7 +40,7 @@ from cache_demo.chunks import iter_chunks
 from cache_demo.cli import EXIT_CODES, EXIT_CONFIG_ERROR, format_header, format_iteration
 from cache_demo.config import Config, ConfigError, load_config
 from cache_demo.idle_projection import VARIANTS, format_variants, projection_from_document
-from cache_demo.plot import write_idle_break_graph
+from cache_demo.idle_chart import write_idle_break_graph
 from cache_demo.pricing import PRICING, TokenUsage, compute_cost
 from cache_demo.recorder import ExperimentRecorder
 from cache_demo.runner import REQUEST_SETTINGS, RunOutcome, _chunk_record, _finish, _stop_reason
