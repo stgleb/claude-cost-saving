@@ -106,12 +106,14 @@ lunch-break runs ($10.62).
 
 ## A bigger model with a cache, or a smaller one without
 
-Two pairs of longer runs set Opus `xhigh` `1h` against a cheaper model that missed on every turn:
+Three pairs of longer runs set a pricier model with a working `1h` cache against a cheaper model
+that missed on every turn:
 
-| Against | Passage (characters) | Turns | Opus | The other | Opus cheaper from |
-|---|---|---|---|---|---|
-| Sonnet `medium` `miss` | 1,470 | 30 | $0.423 | $1.095 | turn 9 |
-| Haiku `medium` `miss` | 12,000 | 45 | $2.912 | $3.673 | turn 38 |
+| With a cache | Without | Passage (characters) | Turns | With | Without | Cached run cheaper from |
+|---|---|---|---|---|---|---|
+| Opus `xhigh` `1h` | Sonnet `medium` `miss` | 1,470 | 30 | $0.423 | $1.095 | turn 9 |
+| Opus `xhigh` `1h` | Haiku `medium` `miss` | 12,000 | 45 | $2.912 | $3.673 | turn 38 |
+| Fable 5.2 `high` `1h` | Opus `high` `miss` | 12,382 | 12 | $1.023 | $2.915 | turn 3 |
 
 In `miss` mode each turn writes its whole, growing prompt at twice the input price, so the
 running cost curves up. Haiku's prompt passed 100,000 tokens at turn 23, where Haiku 5.5 starts
@@ -122,6 +124,14 @@ times below Opus `max` `none` ($1.24).
 ![Opus xhigh 1h vs Sonnet medium miss: Opus cheaper from turn 9](images/compare_opus-xhigh-1h_vs_sonnet-medium-miss_chunk1470.png)
 
 ![Opus xhigh 1h vs Haiku medium miss, 12,000-character passages: Opus cheaper from turn 38](images/compare_opus-xhigh-1h_vs_haiku-medium-miss_chunk12000loop.png)
+
+The third pair read the whole book in 12 Claude Code-sized turns of about 4.6K tokens each.
+Fable 5.2 costs twice as much as Opus 5.5 per token, yet with its cache it cost a third as much.
+Each Fable request wrote only the new passage and read the rest at $0.20 per million tokens, so
+it stayed at $0.07–0.10. Each Opus request wrote its whole prompt again at $8 per million, so by
+turn 12 it cost $0.44. Without the cache, Fable would have paid $2.91, about what Opus paid.
+
+![Fable 5.2 high 1h vs Opus 5.5 high miss, the whole book in 12 turns: Fable cheaper from turn 3](images/compare_fable-high-1h_vs_opus-high-miss_chunk12382.png)
 
 ## What the cache saved
 
