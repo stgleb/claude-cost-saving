@@ -1,21 +1,29 @@
+import importlib.util
 import json
+import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 from matplotlib.colors import to_rgb
 
 from cache_demo.config import Config
-from cache_demo.plot import (
-    Series,
-    build_figure,
-    build_figures,
-    labels,
-    load_series,
-    main,
-    style,
-)
 from cache_demo.pricing import Cost, TokenUsage
 from cache_demo.recorder import ExperimentRecorder
+
+SCRIPT = (Path(__file__).parent.parent
+          / ".claude/skills/plotting-experiment-costs/scripts/plot_costs.py")
+_spec = importlib.util.spec_from_file_location("plot_costs", SCRIPT)
+plot_costs = importlib.util.module_from_spec(_spec)
+sys.modules["plot_costs"] = plot_costs  # dataclasses look the module up by name
+_spec.loader.exec_module(plot_costs)
+Series = plot_costs.Series
+build_figure = plot_costs.build_figure
+build_figures = plot_costs.build_figures
+labels = plot_costs.labels
+load_series = plot_costs.load_series
+main = plot_costs.main
+style = plot_costs.style
 
 T0 = datetime(2026, 12, 11, 9, 0, 0, tzinfo=timezone.utc)
 OPUS, SONNET, HAIKU = "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"
@@ -358,3 +366,13 @@ def test_idle_break_runs_are_labeled_with_their_variant_and_the_compaction_sits_
 
     assert run.iterations == (1, 1.5, 2)
     assert run.settings == f"{OPUS}_xhigh_1h_compact"
+
+
+def test_the_standalone_copies_match_the_package():
+    from cache_demo import config, recorder, report
+
+    assert plot_costs.VALID_EFFORTS == config.VALID_EFFORTS
+    assert plot_costs.VALID_REPLY_LIMITS == config.VALID_REPLY_LIMITS
+    assert plot_costs.MODE_ORDER == report.MODE_ORDER
+    assert plot_costs.READABLE_SCHEMAS == report.READABLE_SCHEMAS
+    assert recorder.SCHEMA_VERSION in plot_costs.READABLE_SCHEMAS

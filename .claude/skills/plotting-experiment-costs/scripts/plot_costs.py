@@ -1,4 +1,11 @@
-"""Graphs of every experiment file: `uv run cache-demo-plot [DATA_DIR] [--out DIR]`.
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["matplotlib>=3.10.9"]
+# ///
+"""Graphs of every cache-demo experiment file. From the repository root:
+
+    uv run .claude/skills/plotting-experiment-costs/scripts/plot_costs.py [DATA_DIR] [--out DIR]
+
 
 Each run becomes one line: the total USD it had spent after each iteration. One PNG per
 effort level, plus one with every run. A line's legend label is model_effort_cachemode,
@@ -24,9 +31,12 @@ from pathlib import Path
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter, NullFormatter
 
-from cache_demo.config import VALID_EFFORTS, VALID_REPLY_LIMITS
-from cache_demo.idle_chart import MUTED, TEXT, _iteration_ticks, _recessive
-from cache_demo.report import MODE_ORDER, READABLE_SCHEMAS
+# Standalone: no cache_demo imports. These copy cache_demo.config and cache_demo.report; when
+# recorder.SCHEMA_VERSION goes up, add the new version to READABLE_SCHEMAS.
+VALID_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+VALID_REPLY_LIMITS = ("bounded", "unbounded")
+MODE_ORDER = ("none", "5m", "1h", "miss")
+READABLE_SCHEMAS = (1, 2, 3)  # schema 1 predates REPLY_LIMIT: every run was bounded
 
 FILE_PREFIX = "cumulative_cost"
 
@@ -45,6 +55,7 @@ MODE_LINESTYLES = {"none": "-", "5m": "-.", "1h": "--", "miss": ":"}
 # normal-vision separation (ΔE 34) and 3:1 contrast.
 REPLY_LIMIT_COLORS = {"bounded": "#257de0", "unbounded": "#ec4647"}
 COLOR_BY = ("model", "reply-limit")
+TEXT, MUTED, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 LARGE_FIGURE_FROM = 13  # runs; bigger figures leave room for a long legend
 
 EPILOG = """\
@@ -90,7 +101,7 @@ class Series:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="cache-demo-plot",
+        prog="plot_costs.py",
         description="Draw the running cost of every cache-demo experiment in a folder.",
         epilog=EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -105,9 +116,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     runs, skipped = load_series(args.data_dir)
     for warning in skipped:
-        print(f"cache-demo-plot: {warning}", file=sys.stderr)
+        print(f"plot_costs.py: {warning}", file=sys.stderr)
     if not runs:
-        print(f"cache-demo-plot: no experiment files in {args.data_dir}/; run cache-demo first.",
+        print(f"plot_costs.py: no experiment files in {args.data_dir}/; run cache-demo first.",
               file=sys.stderr)
         return 1
     for path in write_graphs(runs, args.out, color_by=args.color_by):
@@ -236,6 +247,17 @@ def write_graphs(runs: Sequence[Series], out_dir: Path, *, color_by: str = "mode
     return paths
 
 
+def _recessive(axes) -> None:
+    """Light grid, no top or right spine, muted ticks: the data stays in front."""
+    axes.grid(True, which="major", color=GRID, linewidth=0.6)
+    axes.set_axisbelow(True)
+    for side in ("top", "right"):
+        axes.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        axes.spines[side].set_color(AXIS)
+    axes.tick_params(colors=MUTED, which="both")
+
+
 def _family(model: str) -> str:
     return model.removeprefix("claude-").split("-")[0]
 
@@ -256,5 +278,15 @@ def _legend_order(run: Series) -> tuple[int, str, int, int, int, str]:
 
 
 
+def _iteration_ticks(last: int) -> list[int]:
+    """1, the last iteration, and the multiples of a round step: at most about six ticks."""
+    step = next((s for s in (1, 2, 5, 10, 20, 50, 100, 200, 500) if last / s <= 5), last)
+    return sorted({1, last, *range(step, last + 1, step)})
+
+
 def _dollars(value: float, _position: float) -> str:
     return "$" + f"{value:.10f}".rstrip("0").rstrip(".")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
