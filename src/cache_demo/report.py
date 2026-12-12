@@ -1,7 +1,9 @@
 """Comparison table of every experiment file: `uv run cache-demo-report [DATA_DIR]`.
 
 Runs with the same model, effort, chunk size and iteration count form a group;
-within a group the cache modes are listed none, 5m, 1h, miss. Standard library only.
+within a group the cache modes are listed none, 5m, 1h, miss, bounded replies before
+unbounded ones. The runs of cache-demo-idle-break form a group of their own per break
+point, with the variant after the mode (1h:keep). No third-party dependencies.
 """
 
 from __future__ import annotations
@@ -14,21 +16,26 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from cache_demo.config import VALID_REPLY_LIMITS
+
 MODE_ORDER = ("none", "5m", "1h", "miss")
-HEADERS = ("mode", "status", "iters", "prompt", "read", "write", "hit",
+READABLE_SCHEMAS = (1, 2, 3)  # schema 1 predates REPLY_LIMIT: every run was bounded
+IDLE_BREAK_ORDER = ("no-break", "keep", "compact")
+HEADERS = ("mode", "reply", "status", "iters", "prompt", "read", "write", "hit",
            "input $", "output $", "total $", "saved", "vs none")
-LEFT_ALIGNED = 2  # mode and status; every other column is a number
+LEFT_ALIGNED = 3  # mode, reply and status; every other column is a number
 
 COLUMNS_HELP = """\
 columns (totals over the iterations each run completed):
+  reply     REPLY_LIMIT: bounded (one sentence of at most 25 words) or unbounded
   iters     iterations completed
   prompt    prompt tokens = cache reads + cache writes + uncached input
   read      tokens read from cache        write  tokens written to cache
   hit       share of prompt tokens read from cache
   input $   cost of the prompt tokens     output $  cost of the output tokens
   saved     total cost below the same tokens billed without caching
-  vs none   total cost relative to the latest completed "none" run in the group
-            (shown only for runs that completed as many iterations)
+  vs none   total cost relative to the latest completed "none" run in the group with
+            the same reply limit (shown only for runs that completed as many iterations)
 """
 
 
@@ -40,6 +47,7 @@ class Run:
     chunk_size: int
     iterations: int  # requested
     cache_ttl: str
+    reply_limit: str
     status: str
     started_at: str
     completed: int
@@ -51,10 +59,13 @@ class Run:
     output_usd: float
     total_usd: float
     baseline_usd: float
+    idle_variant: str | None = None  # cache-demo-idle-break: no-break, keep or compact
+    break_after: int | None = None
 
     @property
-    def group(self) -> tuple[str, str, int, int]:
-        return (self.model, self.effort, self.chunk_size, self.iterations)
+    def group(self) -> tuple[str, str, int, int, int]:
+        return (self.model, self.effort, self.chunk_size, self.iterations,
+                self.break_after or 0)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -93,12 +104,14 @@ def load_runs(data_dir: Path) -> tuple[list[Run], list[str]]:
 
 def _read_run(path: Path) -> Run:
     doc = json.loads(path.read_text(encoding="utf-8"))
-    if doc.get("schema_version") != 1:
-        raise ValueError(f"schema_version {doc.get('schema_version')!r}")
+    version = doc.get("schema_version")
+    if version not in READABLE_SCHEMAS:
+        raise ValueError(f"schema_version {version!r}")
     env = doc["environment"]
     summary = doc["summary"]
     tokens = summary["tokens"]
     cost = summary["cost_usd"]
+    idle = env.get("idle_break") or {}
     return Run(
         name=path.name,
         model=env["model"],
@@ -106,6 +119,7 @@ def _read_run(path: Path) -> Run:
         chunk_size=env["chunk_size"],
         iterations=env["iterations_requested"],
         cache_ttl=env["cache_ttl"],
+        reply_limit=env["reply_limit"] if version >= 2 else "bounded",
         status=doc["status"],
         started_at=doc["started_at"],
         completed=summary["iterations_completed"],
@@ -117,32 +131,49 @@ def _read_run(path: Path) -> Run:
         output_usd=cost["output"],
         total_usd=cost["total"],
         baseline_usd=cost["no_cache_baseline"],
+        idle_variant=idle.get("variant"),
+        break_after=idle.get("break_after"),
     )
 
 
 def format_report(runs: Sequence[Run]) -> str:
-    groups: dict[tuple[str, str, int, int], list[Run]] = defaultdict(list)
+    groups: dict[tuple[str, str, int, int, int], list[Run]] = defaultdict(list)
     for run in runs:
         groups[run.group].append(run)
 
     sections = []
-    for (model, effort, chunk_size, iterations), members in sorted(groups.items()):
-        members.sort(key=_mode_then_start)
-        reference = _reference(members)
+    for (model, effort, chunk_size, iterations, break_after), members in sorted(groups.items()):
+        members.sort(key=_display_order)
         title = f"{model} | effort {effort} | chunk {chunk_size:,} chars | {iterations} iterations"
-        table = _table([HEADERS, *(_row(run, reference) for run in members)])
+        if break_after:
+            title += f" | lunch break after turn {break_after}"
+        table = format_table(
+            [HEADERS, *(_row(run, _reference(members, run.reply_limit)) for run in members)]
+        )
         sections.append("\n".join([title, *table]))
     return "\n\n".join([*sections, COLUMNS_HELP.rstrip()])
 
 
-def _mode_then_start(run: Run) -> tuple[int, str]:
-    rank = MODE_ORDER.index(run.cache_ttl) if run.cache_ttl in MODE_ORDER else len(MODE_ORDER)
-    return rank, run.started_at
+def _display_order(run: Run) -> tuple[int, int, int, str]:
+    return (
+        _rank(run.cache_ttl, MODE_ORDER),
+        _rank(run.reply_limit, VALID_REPLY_LIMITS),
+        _rank(run.idle_variant or "", IDLE_BREAK_ORDER),
+        run.started_at,
+    )
 
 
-def _reference(runs: Sequence[Run]) -> Run | None:
-    """The latest completed run without caching: what the other modes are compared to."""
-    candidates = [r for r in runs if r.cache_ttl == "none" and r.status == "completed"]
+def _rank(value: str, order: Sequence[str]) -> int:
+    return order.index(value) if value in order else len(order)
+
+
+def _reference(runs: Sequence[Run], reply_limit: str) -> Run | None:
+    """The latest completed run without caching and with the same reply limit: what the
+    other modes are compared to."""
+    candidates = [
+        r for r in runs
+        if r.cache_ttl == "none" and r.reply_limit == reply_limit and r.status == "completed"
+    ]
     return max(candidates, key=lambda r: r.started_at, default=None)
 
 
@@ -156,7 +187,8 @@ def _row(run: Run, reference: Run | None) -> tuple[str, ...]:
     if reference is not None and reference.total_usd and run.completed == reference.completed:
         versus = f"{run.total_usd / reference.total_usd:.2f}x"
     return (
-        run.cache_ttl,
+        f"{run.cache_ttl}:{run.idle_variant}" if run.idle_variant else run.cache_ttl,
+        run.reply_limit,
         run.status,
         str(run.completed),
         f"{run.prompt_tokens:,}",
@@ -171,11 +203,15 @@ def _row(run: Run, reference: Run | None) -> tuple[str, ...]:
     )
 
 
-def _table(rows: Sequence[Sequence[str]]) -> list[str]:
+def format_table(
+    rows: Sequence[Sequence[str]], left_aligned: int = LEFT_ALIGNED
+) -> list[str]:
+    """Rows of cells as aligned lines: the first `left_aligned` columns padded on the right,
+    the rest (numbers) on the left."""
     widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
     return [
         "  ".join(
-            cell.ljust(width) if i < LEFT_ALIGNED else cell.rjust(width)
+            cell.ljust(width) if i < left_aligned else cell.rjust(width)
             for i, (cell, width) in enumerate(zip(row, widths))
         ).rstrip()
         for row in rows

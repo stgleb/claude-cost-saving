@@ -165,6 +165,108 @@ Caching made no visible difference to latency at these prompt sizes. Sonnet `med
   figures.
 - **Iteration 1 size.** `architecture.md` estimated 350 tokens; the API counted 478–482.
 
+## Projection: a lunch break mid-session
+
+Projected on 2026-12-12 with `cache-demo-idle-projection`, before the measured runs below. No API
+calls. The
+projection re-prices the measured Opus 5.5 `xhigh` `1h` run with 12,000-character chunks
+(`…_chunk12000_iter45_afe79b.json`) as a 50-turn session whose cache expires after turn 25. Turns
+46 to 50 continue the run's average growth (4,413 tokens written and 503 output tokens per
+turn). The compact variant assumes a 2,000-token summary and 3,000 thinking tokens for the
+summary request.
+
+| Variant | Requests | Prompt tokens | Before $ | Break $ | After $ | Total $ | vs no-break |
+|---|---|---|---|---|---|---|---|
+| no-break | 50 | 5,615,655 | 1.4153 | 0.0673 | 1.8636 | 3.3462 | 1.00x |
+| keep | 50 | 5,615,655 | 1.4153 | 0.9281 | 1.8636 | 4.2070 | 1.26x |
+| compact | 51 | 3,017,493 | 1.4153 | 0.1846 | 1.3435 | 2.9434 | 0.88x |
+
+"Break" is turn 26, plus the summary request in compact.
+
+- **What the lunch costs.** At turn 26 the prompt holds 114,559 tokens. Kept as it is, it gets
+  written again at $8/M instead of read at $0.20/M: $0.93 for one request, against $0.07 with a
+  live cache. The lunch adds $0.86, or 26%.
+- **Compacting first.** The summary request costs $0.12: $0.02 to read the 110,359 cached tokens
+  and $0.10 for its 5,000 output tokens. Turn 26 then sends 6,212 tokens instead of 114,559. Compact pays $0.18 at the break, and every later turn
+  reads about 108,000 fewer tokens, which saves another $0.52 over turns 27 to 50. In total
+  compacting saves $1.26 (30%) against keeping the history, and the session costs 12% less than
+  it would have with no lunch at all.
+- **The summary size barely matters.** Compacting stays cheaper than keeping while the summary is
+  shorter than 40,522 tokens:
+
+  | Summary + thinking tokens | Compact total | Saves vs keep | vs no-break |
+  |---|---|---|---|
+  | 500 + 1,000 | $2.85 | 32% | 0.85x |
+  | 2,000 + 3,000 | $2.94 | 30% | 0.88x |
+  | 5,000 + 3,000 | $3.04 | 28% | 0.91x |
+  | 10,000 + 5,000 | $3.25 | 23% | 0.97x |
+  | 20,000 + 5,000 | $3.57 | 15% | 1.07x |
+
+- **A later break costs more.** The context grows every turn, so the expiry rewrites more:
+
+  | Break after turn | Lunch adds (keep − no-break) | Compact saves vs keep | Break-even summary |
+  |---|---|---|---|
+  | 10 | $0.34 | 15% | 17,638 tokens |
+  | 25 | $0.86 | 30% | 40,522 tokens |
+  | 40 | $1.37 | 33% | 54,777 tokens |
+
+- **Small contexts gain little.** On the 1,470-character run (about 15,000 tokens at turn 25) the
+  lunch adds $0.11 (14%) and compacting saves only 6%. There the summary request and turn 26
+  together cost $0.135, slightly more than keep's $0.129 miss. The whole saving comes from the
+  shorter prefix afterwards.
+
+Caveats: the system prompt here is under 100 tokens, while Claude Code's system prompt and tool
+definitions survive compaction and get written again after any expiry. Claude Code turns write
+more output, which compaction doesn't change. Both lower the percentage saved but not the dollars
+the miss costs. A summary loses detail, and this measures cost only. A paid run would measure
+the summary and thinking sizes. With a `5m` cache the miss would cost 1.25x input instead of 2x,
+but no `5m` baseline exists yet.
+
+## Measured: a lunch break mid-session
+
+On 2026-12-12 `cache-demo-idle-break` ran the projection's scenario for real. Settings: Opus 5.5,
+effort `xhigh`, 1-hour cache, bounded replies, 12,000-character chunks (the book four times over),
+50 turns, the cache lost after turn 25. The three runs cost $10.62, plus $0.22 for a 4-turn smoke
+test whose files stayed out of `data/`.
+
+| Variant | Requests | Prompt tokens | Before $ | Break $ | After $ | Total $ | vs no-break |
+|---|---|---|---|---|---|---|---|
+| no-break | 50 | 5,617,763 | 1.4083 | 0.0631 | 1.8680 | 3.3395 | 1.00x |
+| keep | 50 | 5,618,209 | 1.4104 | 0.9238 | 1.8644 | 4.1986 | 1.26x |
+| compact | 51 | 3,099,289 | 1.4024 | 0.2734 | 1.4016 | 3.0773 | 0.92x |
+
+"Break" is turn 26, plus the summary request in compact.
+
+- **The lunch costs 26% without compaction.** Keep's turn 26 sent 114,584 tokens and had to
+  write all of them again: $0.92, against $0.06 for no-break's turn 26 on a warm cache.
+- **Compacting first saves 27%** ($1.12) against keeping the history, and the session ends 8%
+  below no lunch at all. Compact's running cost drops below no-break's at turn 37.
+- **The summary request** read the 110,365 cached tokens for $0.02 and cost $0.19 in all, almost
+  all of it output: 8,212 tokens, of which 3,048 were thinking. It took 74 seconds. The summary ran
+  to 2,364 words (5,164 tokens), well past the 1,500 words asked for. It noticed that the text
+  loops and said where the third pass had reached.
+- **After compacting**, turn 26 sent 9,428 tokens instead of 114,584, and turn 50 sent 115,658
+  instead of 220,850. Turns 27 to 50 cost $1.40 against $1.86.
+- **The runs held.** Every cache chain was unbroken except at the planned break, where keep and
+  compact read 0 tokens. No-break kept one session id, and the other two switched once. All 151
+  requests ended with `end_turn`; the largest reply, the summary, used 8,212 of 16,000 tokens.
+
+### Projection against measurement
+
+| Variant | Projected (2,000 + 3,000 assumed) | Projected with the measured sizes | Measured |
+|---|---|---|---|
+| no-break | $3.3462 | $3.3395 | $3.3395 |
+| keep | $4.2070 | $4.2006 | $4.1986 |
+| compact | $2.9434 | $3.0414 | $3.0773 |
+
+The first column is the projection from the 45-turn afe79b run, with the assumed 2,000-token
+summary and 3,000 thinking tokens. The second uses the new no-break run as its baseline with the
+measured 5,164 summary and 3,048 thinking tokens. It lands within 0.05% of keep and 1.2% of
+compact, and the prompt tokens agree to 0.04%. The rest is thinking noise: compact's turns
+averaged 466 thinking tokens against 431 for no-break. With the assumed sizes the projection
+overstated the saving (30% against the measured 27%), because the summary came out more than
+twice as long as assumed. Even so, it stayed far below the 40,000-token break-even.
+
 ## Process notes
 
 - The `ANTHROPIC_API_KEY` exported in the shell returned `401 invalid x-api-key`. Every run used a
@@ -180,3 +282,5 @@ Caching made no visible difference to latency at these prompt sizes. Sonnet `med
 - Add gaps longer than 5 minutes between requests to show where `1h` beats `5m`.
 - Repeat each cell a few times to size the run-to-run noise in thinking tokens.
 - Fill the grid: Opus `max` `miss`, and `low` effort for all three models.
+- Repeat the idle-break runs with a `5m` cache, at another break point, or with a Claude
+  Code-sized system prompt that survives compaction.

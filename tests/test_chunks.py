@@ -1,3 +1,4 @@
+from itertools import islice
 from pathlib import Path
 
 import pytest
@@ -62,3 +63,17 @@ def test_the_book_splits_into_146_chunks_of_1024_characters():
     assert chunks[0].text.startswith("Alice's Adventures in Wonderland")
     assert all(len(chunk.text) == 1024 for chunk in chunks[:-1])
     assert (chunks[-1].start, chunks[-1].end, len(chunks[-1].text)) == (148480, 148574, 94)
+
+
+def test_with_repeat_the_text_starts_again_after_the_end(tmp_path):
+    path = write(tmp_path, "abcde")
+
+    chunks = list(islice(iter_chunks(path, 3, repeat=True), 4))
+
+    assert [c.text for c in chunks] == ["abc", "dea", "bcd", "eab"]
+    assert [(c.index, c.start, c.end) for c in chunks] == [(0, 0, 3), (1, 3, 6), (2, 6, 9),
+                                                            (3, 9, 12)]
+
+
+def test_repeat_on_an_empty_file_yields_nothing(tmp_path):
+    assert list(iter_chunks(write(tmp_path, ""), 3, repeat=True)) == []

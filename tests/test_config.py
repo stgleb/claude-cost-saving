@@ -16,6 +16,7 @@ def test_defaults_apply_when_only_the_api_key_is_set():
     assert config.cache_ttl == "5m"
     assert config.chunk_size == 1024
     assert config.iterations == 10
+    assert config.reply_limit == "bounded"
     assert config.source_path == Path("alice_in_wonderland.txt")
     assert config.data_dir == Path("data")
 
@@ -29,10 +30,12 @@ def test_every_setting_is_read_from_the_environment():
             "CACHE_TTL": "miss",
             "CHUNK_SIZE": "4096",
             "ITERATIONS": "3",
+            "REPLY_LIMIT": "unbounded",
         },
         KNOWN_MODELS,
     )
 
+    assert config.reply_limit == "unbounded"
     assert config.model == "claude-sonnet-5-5"
     assert config.effort == "high"
     assert config.cache_ttl == "miss"
@@ -50,9 +53,12 @@ def test_empty_values_fall_back_to_defaults():
             "CACHE_TTL": "",
             "CHUNK_SIZE": "",
             "ITERATIONS": "",
+            "REPLY_LIMIT": "",
         },
         KNOWN_MODELS,
     )
+
+    assert config.reply_limit == "bounded"
 
     assert (config.model, config.effort, config.cache_ttl) == ("claude-opus-5-5", "low", "5m")
     assert (config.chunk_size, config.iterations) == (1024, 10)
@@ -142,3 +148,16 @@ def test_api_key_never_appears_in_the_config_repr():
     config = load_config({"ANTHROPIC_API_KEY": "sk-ant-secret-value"}, KNOWN_MODELS)
 
     assert "sk-ant-secret-value" not in repr(config)
+
+
+def test_reply_limit_is_case_insensitive():
+    config = load_config({"ANTHROPIC_API_KEY": "sk-test", "REPLY_LIMIT": "Unbounded"}, KNOWN_MODELS)
+
+    assert config.reply_limit == "unbounded"
+
+
+def test_unsupported_reply_limit_is_rejected():
+    with pytest.raises(ConfigError) as error:
+        load_config({"ANTHROPIC_API_KEY": "sk-test", "REPLY_LIMIT": "huge"}, KNOWN_MODELS)
+
+    assert str(error.value) == "REPLY_LIMIT='huge' must be one of: bounded, unbounded."

@@ -1,0 +1,841 @@
+{
+  "schema_version": 2,
+  "experiment_id": "20261211T231214Z_claude-opus-5-5_medium_1h_unbounded_chunk1470_iter10_918c4d",
+  "description": "Prompt-caching experiment on claude-opus-5-5 (effort=medium), cache_ttl=1h, reply_limit=unbounded, chunk_size=1470 characters, 10 iterations over alice_in_wonderland.txt. Each iteration appends the next chunk of the text to one growing conversation, sends it, and records that request's token usage and USD cost plus the running session totals.",
+  "status": "completed",
+  "status_reason": null,
+  "started_at": "2026-12-11T23:12:14Z",
+  "finished_at": "2026-12-11T23:12:54Z",
+  "environment": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cache_ttl": "1h",
+    "cache_mode_explanation": "cache_control {type: ephemeral, ttl: 1h} on the newest user message: the same reads as 5m, but newly added tokens are written at the 1-hour price (2x input).",
+    "reply_limit": "unbounded",
+    "chunk_size": 1470,
+    "chunk_unit": "characters",
+    "iterations_requested": 10,
+    "max_tokens": 16000,
+    "thinking": {
+      "type": "adaptive"
+    },
+    "source_file": "alice_in_wonderland.txt",
+    "source_chars": 148574,
+    "source_sha256": "c8f5de222fcf1804197e97b0df02d30d25ab70715fcf93bb8d61c0f7b2c13acb",
+    "system_prompt_template": "{session_id}\nThe line above is a session identifier; ignore it.\nYou are reading Lewis Carroll's \"Alice's Adventures in Wonderland\" one passage at a time. Reply to each passage with a summary of what happens in it.",
+    "history_policy": "Every request re-sends the whole conversation: each earlier passage, each earlier reply as its text blocks only (thinking blocks are never replayed, in any mode), then the new passage. In cached modes the new passage's block carries the request's only cache_control marker.",
+    "cache_demo_version": "0.1.0",
+    "anthropic_sdk_version": "2.20.0",
+    "python_version": "3.12.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit"
+  },
+  "pricing": {
+    "unit": "USD per million tokens",
+    "input": 4,
+    "cache_write_5m": 5,
+    "cache_write_1h": 8,
+    "cache_read": 0.2,
+    "output": 20,
+    "min_cacheable_tokens": 512,
+    "long_prompt": null,
+    "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "as_of": "2026-12-11"
+  },
+  "summary": {
+    "iterations_completed": 10,
+    "tokens": {
+      "input_tokens": 40,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 8608,
+      "cache_read_tokens": 37520,
+      "output_tokens": 3973,
+      "cache_write_tokens": 8608,
+      "prompt_tokens": 46168
+    },
+    "cost_usd": {
+      "input": 0.00016,
+      "cache_write_5m": 0.0,
+      "cache_write_1h": 0.06886400000000001,
+      "cache_read": 0.007504,
+      "output": 0.07946,
+      "no_cache_baseline": 0.264132,
+      "input_side": 0.076528,
+      "total": 0.15598800000000002,
+      "saved_vs_no_cache": 0.10814399999999996,
+      "saved_pct": 40.94316478124573
+    },
+    "cache_hit_ratio": 0.8126841102062035
+  },
+  "iterations": [
+    {
+      "iteration": 1,
+      "session_id": "a65cf256",
+      "chunk": {
+        "index": 0,
+        "start_char": 0,
+        "end_char": 1470,
+        "chars": 1470,
+        "preview": "Alice's Adventures in Wonderland ALICE'S ADVENTURES IN WONDERLAND Lewis Carro..."
+      },
+      "request_id": "req_011ChvnUon6YbBSEdSkMwe1J",
+      "latency_ms": 3659,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "**Summary (Chapter I, \"Down the Rabbit-Hole,\" opening):**\n\nOn a hot day, Alice sits bored on a riverbank beside her sister, who is reading a book with no pictures or conversations, which Alice thinks makes it useless. Drowsy from the heat, she idly wonders whether making a daisy-chain is worth the effort of getting up to pick daisies.\n\nSuddenly a White Rabbit with pink eyes runs past her. Alice isn't especially surprised, even when it mutters to itself, \"Oh dear! Oh dear! I shall be late!\" Only later does she realize this should have seemed strange. But when the Rabbit pulls a watch out of its waistcoat-pocket, checks it, and hurries on, Alice jumps to her feet. She has never seen a rabbit with a waistcoat or a watch, and she is overcome with curiosity. The passage breaks off mid-sentence at this point, just as she is about to follow it.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 622,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 622,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 4,
+        "output_tokens": 346,
+        "output_tokens_details": {
+          "thinking_tokens": 26
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 4,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 622,
+        "cache_read_tokens": 0,
+        "output_tokens": 346,
+        "cache_write_tokens": 622,
+        "prompt_tokens": 626
+      },
+      "cost_usd": {
+        "input": 1.6e-05,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.004976,
+        "cache_read": 0.0,
+        "output": 0.00692,
+        "no_cache_baseline": 0.009424,
+        "input_side": 0.004992000000000001,
+        "total": 0.011912,
+        "saved_vs_no_cache": -0.0024880000000000006
+      },
+      "cache_hit_ratio": 0.0,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 4,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 622,
+          "cache_read_tokens": 0,
+          "output_tokens": 346,
+          "cache_write_tokens": 622,
+          "prompt_tokens": 626
+        },
+        "cost_usd": {
+          "input": 1.6e-05,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.004976,
+          "cache_read": 0.0,
+          "output": 0.00692,
+          "no_cache_baseline": 0.009424,
+          "input_side": 0.004992000000000001,
+          "total": 0.011912,
+          "saved_vs_no_cache": -0.0024880000000000006
+        }
+      }
+    },
+    {
+      "iteration": 2,
+      "session_id": "a65cf256",
+      "chunk": {
+        "index": 1,
+        "start_char": 1470,
+        "end_char": 2940,
+        "chars": 1470,
+        "preview": "iosity, she ran across the field after it, and fortunately was just in time t..."
+      },
+      "request_id": "req_011ChvnV5TfyekcYiSmPb4Ac",
+      "latency_ms": 3941,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "**Summary (Chapter I, continued):**\n\nCurious, Alice runs across the field after the Rabbit and arrives just in time to see it pop down a large rabbit-hole under the hedge. She follows it in at once, without stopping to think how she will get back out.\n\nThe hole runs straight like a tunnel for a while, then dips so suddenly that Alice finds herself falling down what seems to be a very deep well. The fall is so long, or so slow, that she has time to look around. It is too dark to see the bottom, but the walls are lined with cupboards and bookshelves, with maps and pictures hung on pegs. She takes a jar labelled \"ORANGE MARMALADE\" from a shelf and is disappointed to find it empty. Not wanting to drop it and risk killing someone below, she tucks it into a cupboard as she falls past.\n\nAlice reflects that after a fall like this, tumbling downstairs will seem like nothing, and that everyone at home will think her brave. She declares she wouldn't complain even if she fell off the top of the house. The narrator wryly notes that this is probably true, since such a fall would likely kill her. The passage ends as she continues falling \"down, down, down.\"",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 817,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 817,
+        "cache_read_input_tokens": 622,
+        "inference_geo": "global",
+        "input_tokens": 4,
+        "output_tokens": 386,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 4,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 817,
+        "cache_read_tokens": 622,
+        "output_tokens": 386,
+        "cache_write_tokens": 817,
+        "prompt_tokens": 1443
+      },
+      "cost_usd": {
+        "input": 1.6e-05,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.006536,
+        "cache_read": 0.00012440000000000002,
+        "output": 0.00772,
+        "no_cache_baseline": 0.013492,
+        "input_side": 0.006676400000000001,
+        "total": 0.0143964,
+        "saved_vs_no_cache": -0.0009043999999999996
+      },
+      "cache_hit_ratio": 0.43104643104643103,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 8,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 1439,
+          "cache_read_tokens": 622,
+          "output_tokens": 732,
+          "cache_write_tokens": 1439,
+          "prompt_tokens": 2069
+        },
+        "cost_usd": {
+          "input": 3.2e-05,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.011512000000000001,
+          "cache_read": 0.00012440000000000002,
+          "output": 0.01464,
+          "no_cache_baseline": 0.022916,
+          "input_side": 0.011668400000000002,
+          "total": 0.026308400000000003,
+          "saved_vs_no_cache": -0.0033924000000000037
+        }
+      }
+    },
+    {
+      "iteration": 3,
+      "session_id": "a65cf256",
+      "chunk": {
+        "index": 2,
+        "start_char": 2940,
+        "end_char": 4410,
+        "chars": 1470,
+        "preview": "d the fall NEVER come to an end! `I wonder how many miles I've fallen by this..."
+      },
+      "request_id": "req_011ChvnVNKgmmF62D7UL1pT9",
+      "latency_ms": 4010,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "**Summary (Chapter I, continued):**\n\nAs the fall goes on and on, Alice starts talking aloud to pass the time. She guesses she must be near the centre of the earth, about four thousand miles down, and is pleased to practise what she has learned in lessons, even with no one to hear her. She then wonders what \"Latitude or Longitude\" she has reached. The narrator points out that she has no idea what these words mean and simply likes how grand they sound.\n\nNext she wonders whether she might fall right through the earth and come out among people who walk upside down, whom she calls \"the Antipathies.\" She means the Antipodes and suspects she has the word wrong, so she is glad no one is listening this time. She imagines politely asking a lady whether this is New Zealand or Australia, and even tries to curtsey in midair, which the narrator finds absurd. Then she decides that asking would make her look ignorant, and hopes instead to see the country's name written up somewhere.\n\nWith nothing else to do as she keeps falling, Alice begins talking again. The passage breaks off just as she starts a new remark.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 915,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 915,
+        "cache_read_input_tokens": 1439,
+        "inference_geo": "global",
+        "input_tokens": 4,
+        "output_tokens": 350,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 4,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 915,
+        "cache_read_tokens": 1439,
+        "output_tokens": 350,
+        "cache_write_tokens": 915,
+        "prompt_tokens": 2358
+      },
+      "cost_usd": {
+        "input": 1.6e-05,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.00732,
+        "cache_read": 0.0002878,
+        "output": 0.007,
+        "no_cache_baseline": 0.016432,
+        "input_side": 0.007623800000000001,
+        "total": 0.014623800000000001,
+        "saved_vs_no_cache": 0.0018081999999999977
+      },
+      "cache_hit_ratio": 0.6102629346904156,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 12,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 2354,
+          "cache_read_tokens": 2061,
+          "output_tokens": 1082,
+          "cache_write_tokens": 2354,
+          "prompt_tokens": 4427
+        },
+        "cost_usd": {
+          "input": 4.8e-05,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.018832,
+          "cache_read": 0.00041220000000000004,
+          "output": 0.02164,
+          "no_cache_baseline": 0.039347999999999994,
+          "input_side": 0.019292200000000002,
+          "total": 0.0409322,
+          "saved_vs_no_cache": -0.0015842000000000078
+        }
+      }
+    },
+    {
+      "iteration": 4,
+      "session_id": "a65cf256",
+      "chunk": {
+        "index": 3,
+        "start_char": 4410,
+        "end_char": 5880,
+        "chars": 1470,
+        "preview": "inah'll miss me very much to-night, I should think!' (Dinah was the cat.) `I ..."
+      },
+      "request_id": "req_011ChvnVfU4cbgTZis8w7vsG",
+      "latency_ms": 4194,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "**Summary (Chapter I, continued):**\n\nStill falling, Alice thinks about her cat, Dinah, who she expects will miss her tonight. She hopes someone will remember Dinah's saucer of milk at tea-time and wishes the cat were with her. There are no mice in the air, she reasons, but Dinah might catch a bat, which is rather like a mouse. This leads her to wonder whether cats eat bats. Growing sleepy, she repeats the question dreamily, sometimes mixing it up as \"Do bats eat cats?\" Since she can't answer either version, it hardly matters which she asks. She begins to doze and dreams she is walking hand in hand with Dinah, earnestly asking whether she has ever eaten a bat.\n\nSuddenly she lands with a thump on a heap of sticks and dry leaves, and the fall is over. Unhurt, Alice jumps to her feet. Above her is only darkness, but ahead lies another long passage with the White Rabbit still in sight, hurrying along it. She races after it and hears it exclaim, \"Oh my ears and whiskers, how late it's getting!\" as it turns a corner. When Alice turns the same corner close behind, the Rabbit has vanished. She finds herself in a long, low hall lit by a row of lamps. The passage breaks off mid-sentence as the hall is being described.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 913,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 913,
+        "cache_read_input_tokens": 2354,
+        "inference_geo": "global",
+        "input_tokens": 4,
+        "output_tokens": 446,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 4,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 913,
+        "cache_read_tokens": 2354,
+        "output_tokens": 446,
+        "cache_write_tokens": 913,
+        "prompt_tokens": 3271
+      },
+      "cost_usd": {
+        "input": 1.6e-05,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.007304,
+        "cache_read": 0.0004708,
+        "output": 0.00892,
+        "no_cache_baseline": 0.022004,
+        "input_side": 0.0077908000000000005,
+        "total": 0.0167108,
+        "saved_vs_no_cache": 0.005293199999999998
+      },
+      "cache_hit_ratio": 0.7196575970651177,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 16,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 3267,
+          "cache_read_tokens": 4415,
+          "output_tokens": 1528,
+          "cache_write_tokens": 3267,
+          "prompt_tokens": 7698
+        },
+        "cost_usd": {
+          "input": 6.4e-05,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.026136,
+          "cache_read": 0.0008830000000000001,
+          "output": 0.03056,
+          "no_cache_baseline": 0.06135199999999999,
+          "input_side": 0.027083000000000003,
+          "total": 0.057643,
+          "saved_vs_no_cache": 0.00370899999999999
+        }
+      }
+    },
+    {
+      "iteration": 5,
+      "session_id": "a65cf256",
+      "chunk": {
+        "index": 4,
+        "start_char": 5880,
+        "end_char": 7350,
+        "chars": 1470,
+        "preview": "nging from the roof. There were doors all round the hall, but they were all l..."
+      },
+      "request_id": "req_011ChvnVyPZzsKMVCTi6dh3E",
+      "latency_ms": 4996,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "**Summary (Chapter I, continued):**\n\nThe hall Alice has entered is lit by lamps hanging from the roof and lined with doors on every side. She tries each one, going down one side and up the other, but all are locked. She walks sadly down the middle, wondering how she will ever get out.\n\nShe then comes upon a small three-legged table made entirely of glass, with nothing on it but a tiny golden key. She hopes it will open one of the doors, but it fits none of them. On her second trip around the hall, she notices a low curtain she had missed before. Behind it is a little door about fifteen inches high, and to her delight the golden key fits its lock.\n\nThe door opens onto a narrow passage, hardly bigger than a rat-hole. Kneeling down, Alice looks through it into the loveliest garden imaginable, full of bright flower-beds and cool fountains. She longs to leave the dark hall and wander there, but she can't even fit her head through the doorway. Even if her head fit, she reasons, it would be no use without her shoulders. She wishes she could fold up like a telescope and thinks she might manage it if only she knew how to begin. The narrator explains that so many strange things have happened lately that Alice is starting to think very little is truly impossible. The passage breaks off mid-sentence at this point.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 916,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 916,
+        "cache_read_input_tokens": 3267,
+        "inference_geo": "global",
+        "input_tokens": 4,
+        "output_tokens": 474,
+        "output_tokens_details": {
+          "thinking_tokens": 54
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 4,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 916,
+        "cache_read_tokens": 3267,
+        "output_tokens": 474,
+        "cache_write_tokens": 916,
+        "prompt_tokens": 4187
+      },
+      "cost_usd": {
+        "input": 1.6e-05,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.007328,
+        "cache_read": 0.0006534,
+        "output": 0.00948,
+        "no_cache_baseline": 0.026228,
+        "input_side": 0.0079974,
+        "total": 0.0174774,
+        "saved_vs_no_cache": 0.0087506
+      },
+      "cache_hit_ratio": 0.780272271315978,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 20,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 4183,
+          "cache_read_tokens": 7682,
+          "output_tokens": 2002,
+          "cache_write_tokens": 4183,
+          "prompt_tokens": 11885
+        },
+        "cost_usd": {
+          "input": 7.999999999999999e-05,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.033464,
+          "cache_read": 0.0015364000000000003,
+          "output": 0.04004,
+          "no_cache_baseline": 0.08757999999999999,
+          "input_side": 0.0350804,
+          "total": 0.0751204,
+          "saved_vs_no_cache": 0.012459599999999987
+        }
+      }
+    },
+    {
+      "iteration": 6,
+      "session_id": "a65cf256",
+      "chunk": {
+        "index": 5,
+        "start_char": 7350,
+        "end_char": 8820,
+        "chars": 1470,
+        "preview": "ce had begun to think that very few things indeed were really impossible. The..."
+      },
+      "request_id": "req_011ChvnWLpvKDoz7eA1J7Y2t",
+      "latency_ms": 3969,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "**Summary (Chapter I, continued):**\n\nSince so many odd things have happened, Alice now believes very few things are truly impossible. Seeing no point in waiting by the little door, she returns to the glass table, half hoping to find another key or perhaps a book of rules for shutting people up like telescopes. Instead she finds a little bottle that she is sure wasn't there before. Tied around its neck is a paper label with \"DRINK ME\" printed on it in large, beautiful letters.\n\nAlice is too sensible to drink it straight away. First she checks whether it is marked \"poison.\" She has read several cautionary tales about children who came to bad ends because they forgot simple rules, such as that a red-hot poker burns if held too long, a deep cut usually bleeds, and drinking much from a bottle marked \"poison\" is almost certain to \"disagree with you\" sooner or later. The narrator presents these obvious lessons with gentle mockery.\n\nFinding no \"poison\" label, Alice takes a taste. It is delicious, with a mixed flavour of cherry-tart, custard, pineapple, roast turkey, toffee, and hot buttered toast, so she soon drinks it all. The passage ends at a section break, leaving the drink's effects still to come.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 930,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 930,
+        "cache_read_input_tokens": 4183,
+        "inference_geo": "global",
+        "input_tokens": 4,
+        "output_tokens": 404,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 4,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 930,
+        "cache_read_tokens": 4183,
+        "output_tokens": 404,
+        "cache_write_tokens": 930,
+        "prompt_tokens": 5117
+      },
+      "cost_usd": {
+        "input": 1.6e-05,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.00744,
+        "cache_read": 0.0008366000000000001,
+        "output": 0.00808,
+        "no_cache_baseline": 0.028548,
+        "input_side": 0.0082926,
+        "total": 0.0163726,
+        "saved_vs_no_cache": 0.0121754
+      },
+      "cache_hit_ratio": 0.8174711745163181,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 24,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 5113,
+          "cache_read_tokens": 11865,
+          "output_tokens": 2406,
+          "cache_write_tokens": 5113,
+          "prompt_tokens": 17002
+        },
+        "cost_usd": {
+          "input": 9.599999999999999e-05,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.040904,
+          "cache_read": 0.002373,
+          "output": 0.048119999999999996,
+          "no_cache_baseline": 0.116128,
+          "input_side": 0.043373,
+          "total": 0.09149299999999999,
+          "saved_vs_no_cache": 0.024635000000000004
+        }
+      }
+    },
+    {
+      "iteration": 7,
+      "session_id": "a65cf256",
+      "chunk": {
+        "index": 6,
+        "start_char": 8820,
+        "end_char": 10290,
+        "chars": 1470,
+        "preview": "* * * * * * * * * * * * * * * * * * * `What a curious feeling!' said Alice; `..."
+      },
+      "request_id": "req_011ChvnWdmeS4zaxx4bTJsHd",
+      "latency_ms": 3650,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "**Summary (Chapter I, continued):**\n\nAfter drinking from the bottle, Alice feels a curious sensation and realizes she is \"shutting up like a telescope.\" She has shrunk to just ten inches tall and is delighted, since she is now the right size to fit through the little door into the lovely garden.\n\nFirst, though, she waits a few minutes to see whether she will keep shrinking. She is a little nervous that she might go out altogether, like a candle. She tries to imagine what a candle flame looks like after the candle is blown out, but she can't recall ever having seen such a thing.\n\nWhen nothing more happens, she heads for the garden. At the door, however, she discovers she has left the golden key on the table, and now she is far too small to reach it. She can see it clearly through the glass tabletop and tries to climb one of the table legs, but it is too slippery. Worn out from trying, she sits down and cries.\n\nAlice then scolds herself sharply, telling herself there's no use crying like that. The passage breaks off mid-sentence as she begins giving herself advice.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 865,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 865,
+        "cache_read_input_tokens": 5113,
+        "inference_geo": "global",
+        "input_tokens": 4,
+        "output_tokens": 339,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 4,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 865,
+        "cache_read_tokens": 5113,
+        "output_tokens": 339,
+        "cache_write_tokens": 865,
+        "prompt_tokens": 5982
+      },
+      "cost_usd": {
+        "input": 1.6e-05,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.00692,
+        "cache_read": 0.0010226,
+        "output": 0.00678,
+        "no_cache_baseline": 0.030708,
+        "input_side": 0.0079586,
+        "total": 0.0147386,
+        "saved_vs_no_cache": 0.0159694
+      },
+      "cache_hit_ratio": 0.8547308592443998,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 28,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 5978,
+          "cache_read_tokens": 16978,
+          "output_tokens": 2745,
+          "cache_write_tokens": 5978,
+          "prompt_tokens": 22984
+        },
+        "cost_usd": {
+          "input": 0.00011199999999999998,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.047824000000000005,
+          "cache_read": 0.0033956000000000004,
+          "output": 0.0549,
+          "no_cache_baseline": 0.146836,
+          "input_side": 0.051331600000000005,
+          "total": 0.10623160000000001,
+          "saved_vs_no_cache": 0.040604399999999985
+        }
+      }
+    },
+    {
+      "iteration": 8,
+      "session_id": "a65cf256",
+      "chunk": {
+        "index": 7,
+        "start_char": 10290,
+        "end_char": 11760,
+        "chars": 1470,
+        "preview": "o leave off this minute!' She generally gave herself very good advice, (thoug..."
+      },
+      "request_id": "req_011ChvnWuNkhPJ33qYzxX3pN",
+      "latency_ms": 4050,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "**Summary (Chapter I, conclusion):**\n\nAlice orders herself to stop crying at once. The narrator explains that she usually gives herself very good advice but seldom follows it. Sometimes she scolds herself so harshly that she cries, and she once tried to box her own ears for cheating in a croquet game she was playing against herself, because she loves pretending to be two people. Now, though, she reflects sadly that there's hardly enough of her left to make even one respectable person.\n\nShe then spots a small glass box under the table. Inside is a tiny cake with \"EAT ME\" spelled out in currants. Alice decides to eat it, reasoning that either outcome will help her. If she grows larger, she can reach the key, and if she grows smaller, she can creep under the door. Either way she'll get into the garden.\n\nShe takes a bite and anxiously holds her hand on top of her head to feel which way she's changing, asking herself \"Which way? Which way?\" To her surprise, she stays the same size. The narrator notes that this is what normally happens when one eats cake, but Alice has grown so used to strange things happening that ordinary life now seems dull and stupid. So she sets to work and soon finishes the whole cake.\n\nThe passage ends at a section break, which is also the end of Chapter I, with the cake's effects still to come.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 832,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 832,
+        "cache_read_input_tokens": 5978,
+        "inference_geo": "global",
+        "input_tokens": 4,
+        "output_tokens": 423,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 4,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 832,
+        "cache_read_tokens": 5978,
+        "output_tokens": 423,
+        "cache_write_tokens": 832,
+        "prompt_tokens": 6814
+      },
+      "cost_usd": {
+        "input": 1.6e-05,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.006656,
+        "cache_read": 0.0011956000000000002,
+        "output": 0.00846,
+        "no_cache_baseline": 0.035716,
+        "input_side": 0.0078676,
+        "total": 0.0163276,
+        "saved_vs_no_cache": 0.019388399999999997
+      },
+      "cache_hit_ratio": 0.8773114176695039,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 32,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 6810,
+          "cache_read_tokens": 22956,
+          "output_tokens": 3168,
+          "cache_write_tokens": 6810,
+          "prompt_tokens": 29798
+        },
+        "cost_usd": {
+          "input": 0.000128,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.05448000000000001,
+          "cache_read": 0.0045912,
+          "output": 0.06336,
+          "no_cache_baseline": 0.182552,
+          "input_side": 0.05919920000000001,
+          "total": 0.12255920000000001,
+          "saved_vs_no_cache": 0.059992799999999985
+        }
+      }
+    },
+    {
+      "iteration": 9,
+      "session_id": "a65cf256",
+      "chunk": {
+        "index": 8,
+        "start_char": 11760,
+        "end_char": 13230,
+        "chars": 1470,
+        "preview": "* * * * * * * * * * * * * * * * * * * CHAPTER II The Pool of Tears `Curiouser..."
+      },
+      "request_id": "req_011ChvnXCj33F7V69QYKcN3P",
+      "latency_ms": 3472,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "**Summary (Chapter II, \"The Pool of Tears,\" opening):**\n\nThe cake takes effect, and Alice cries out, \"Curiouser and curiouser!\" She is so surprised that for a moment she forgets how to speak proper English. She is now stretching out like the largest telescope ever made. Her feet seem so far away that she bids them goodbye and worries about who will put on their shoes and stockings, since she'll be much too far off to do it herself.\n\nThen she decides she had better be kind to her feet, or they might refuse to walk where she wants to go. She plans to send them a new pair of boots every Christmas by carrier. She imagines how odd the address would look: \"Alice's Right Foot, Esq., Hearthrug, near the Fender, (with Alice's love).\" Then she catches herself and exclaims at what nonsense she is talking.\n\nAt that moment her head bumps against the roof of the hall, because she is now more than nine feet tall. The passage breaks off mid-sentence just as she is about to act on her new size.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 944,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 944,
+        "cache_read_input_tokens": 6810,
+        "inference_geo": "global",
+        "input_tokens": 4,
+        "output_tokens": 333,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 4,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 944,
+        "cache_read_tokens": 6810,
+        "output_tokens": 333,
+        "cache_write_tokens": 944,
+        "prompt_tokens": 7758
+      },
+      "cost_usd": {
+        "input": 1.6e-05,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.007552,
+        "cache_read": 0.001362,
+        "output": 0.00666,
+        "no_cache_baseline": 0.037692,
+        "input_side": 0.00893,
+        "total": 0.01559,
+        "saved_vs_no_cache": 0.022102000000000004
+      },
+      "cache_hit_ratio": 0.8778035576179428,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 36,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 7754,
+          "cache_read_tokens": 29766,
+          "output_tokens": 3501,
+          "cache_write_tokens": 7754,
+          "prompt_tokens": 37556
+        },
+        "cost_usd": {
+          "input": 0.000144,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.062032000000000004,
+          "cache_read": 0.0059532000000000005,
+          "output": 0.07002,
+          "no_cache_baseline": 0.220244,
+          "input_side": 0.0681292,
+          "total": 0.1381492,
+          "saved_vs_no_cache": 0.0820948
+        }
+      }
+    },
+    {
+      "iteration": 10,
+      "session_id": "a65cf256",
+      "chunk": {
+        "index": 9,
+        "start_char": 13230,
+        "end_char": 14700,
+        "chars": 1470,
+        "preview": "once took up the little golden key and hurried off to the garden door. Poor A..."
+      },
+      "request_id": "req_011ChvnXTaztb5szPb61jwLs",
+      "latency_ms": 4614,
+      "stop_reason": "end_turn",
+      "stop_details": null,
+      "reply": "**Summary (Chapter II, continued):**\n\nNow over nine feet tall, Alice grabs the golden key and hurries to the little garden door. But she is far too big. Lying on her side, the most she can do is peer through with one eye, and getting through is more hopeless than ever. She sits down and starts crying again.\n\nShe scolds herself for crying like this when she's \"a great girl.\" The narrator adds that she might well say so, punning on her enormous size. But she can't stop, and she sheds gallons of tears until a pool about four inches deep spreads halfway down the hall.\n\nEventually she hears the patter of little feet and quickly dries her eyes. It is the White Rabbit returning, splendidly dressed, carrying a pair of white kid gloves in one hand and a large fan in the other. He trots along in a great hurry, fretting that the Duchess will be savage if he has kept her waiting. Desperate for help, Alice timidly says, \"If you please, sir—\". The Rabbit is so startled by the giant girl that he drops the gloves and fan and scurries off into the darkness as fast as he can.\n\nAlice picks up the fan and gloves. Because the hall is very hot, she fans herself as she starts talking to herself about how strange everything has become. The passage breaks off mid-sentence as she begins this reflection.",
+      "notes": [],
+      "usage_raw": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 854,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 854,
+        "cache_read_input_tokens": 7754,
+        "inference_geo": "global",
+        "input_tokens": 4,
+        "output_tokens": 472,
+        "output_tokens_details": {
+          "thinking_tokens": 44
+        },
+        "server_tool_use": null,
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "usage": {
+        "input_tokens": 4,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 854,
+        "cache_read_tokens": 7754,
+        "output_tokens": 472,
+        "cache_write_tokens": 854,
+        "prompt_tokens": 8612
+      },
+      "cost_usd": {
+        "input": 1.6e-05,
+        "cache_write_5m": 0.0,
+        "cache_write_1h": 0.006832,
+        "cache_read": 0.0015508000000000002,
+        "output": 0.00944,
+        "no_cache_baseline": 0.043888,
+        "input_side": 0.008398800000000001,
+        "total": 0.017838800000000002,
+        "saved_vs_no_cache": 0.0260492
+      },
+      "cache_hit_ratio": 0.9003715745471436,
+      "session_totals": {
+        "tokens": {
+          "input_tokens": 40,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 8608,
+          "cache_read_tokens": 37520,
+          "output_tokens": 3973,
+          "cache_write_tokens": 8608,
+          "prompt_tokens": 46168
+        },
+        "cost_usd": {
+          "input": 0.00016,
+          "cache_write_5m": 0.0,
+          "cache_write_1h": 0.06886400000000001,
+          "cache_read": 0.007504,
+          "output": 0.07946,
+          "no_cache_baseline": 0.264132,
+          "input_side": 0.076528,
+          "total": 0.15598800000000002,
+          "saved_vs_no_cache": 0.10814399999999996
+        }
+      }
+    }
+  ]
+}

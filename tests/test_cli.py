@@ -7,13 +7,13 @@ import httpx2
 import pytest
 from conftest import BOOK_TEXT, FakeClient, make_message
 
-from cache_demo.cli import format_iteration, main
+from cache_demo.cli import format_header, format_iteration, main
 from cache_demo.config import Config
 from cache_demo.pricing import Cost, TokenUsage
 from cache_demo.recorder import ExperimentRecorder
 
 SETTINGS = ("ANTHROPIC_API_KEY", "CLAUDE_MODEL", "CLAUDE_EFFORT", "CACHE_TTL", "CHUNK_SIZE",
-            "ITERATIONS")
+            "ITERATIONS", "REPLY_LIMIT")
 
 
 @pytest.fixture(autouse=True)
@@ -38,7 +38,8 @@ def test_help_lists_every_setting(capsys):
 
     assert exit_info.value.code == 0
     out = capsys.readouterr().out
-    for text in (*SETTINGS, "none", "5m", "1h", "miss", "claude-opus-5-5", "1024"):
+    for text in (*SETTINGS, "none", "5m", "1h", "miss", "bounded", "unbounded",
+                 "claude-opus-5-5", "1024"):
         assert text in out
 
 
@@ -151,3 +152,15 @@ def test_notes_are_printed_under_their_iteration_line(book, tmp_path):
     line, note = format_iteration(entry, 3).splitlines()
     assert line.startswith("1/3 | prompt 412 |")
     assert note == "    note: no cache activity: prompt 412 tokens < model minimum 512"
+
+
+def test_the_header_names_every_setting_including_the_reply_limit(book, tmp_path):
+    config = Config(api_key="sk-test", cache_ttl="1h", reply_limit="unbounded", source_path=book,
+                    data_dir=tmp_path / "data")
+
+    first, *_ = format_header(config, tmp_path / "data" / "run.json").splitlines()
+
+    assert first == (
+        "cache-demo: claude-opus-5-5 | effort low | cache_ttl 1h | reply unbounded"
+        " | chunk 1,024 chars | 10 iterations"
+    )

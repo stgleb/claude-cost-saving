@@ -1,10 +1,23 @@
+import json
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 from matplotlib.colors import to_rgb
 
 from cache_demo.config import Config
-from cache_demo.plot import Series, build_figure, build_figures, labels, load_series, main, style
+from cache_demo.idle_projection import Assumptions, Baseline, project
+from cache_demo.plot import (
+    IDLE_BREAK_COLORS,
+    Series,
+    build_figure,
+    build_figures,
+    build_idle_break_figure,
+    labels,
+    load_series,
+    main,
+    style,
+)
 from cache_demo.pricing import Cost, TokenUsage
 from cache_demo.recorder import ExperimentRecorder
 
@@ -13,10 +26,10 @@ OPUS, SONNET, HAIKU = "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"
 
 
 def record(tmp_path, book, *, model=OPUS, effort="low", cache_ttl="none", costs=(0.01, 0.02),
-           status="completed", minutes=0, run_id=None):
+           status="completed", minutes=0, run_id=None, reply_limit="bounded"):
     """An experiment file whose iterations cost `costs` (USD) one after the other."""
     config = Config(api_key="sk-test", model=model, effort=effort, cache_ttl=cache_ttl,
-                    iterations=max(len(costs), 1), source_path=book,
+                    iterations=max(len(costs), 1), reply_limit=reply_limit, source_path=book,
                     data_dir=tmp_path / "data")
     recorder = ExperimentRecorder.start(config, request_settings={},
                                         started_at=T0 + timedelta(minutes=minutes), run_id=run_id)
@@ -24,10 +37,13 @@ def record(tmp_path, book, *, model=OPUS, effort="low", cache_ttl="none", costs=
         recorder.add_iteration({"iteration": number}, TokenUsage(input_tokens=100),
                                Cost(input=usd, no_cache_baseline=usd))
     recorder.finish(status)
+    return recorder.path
 
 
-def series(model=OPUS, effort="low", cache_ttl="none", status="completed", run_id="abc123"):
-    return Series(model=model, effort=effort, cache_ttl=cache_ttl, status=status,
+def series(model=OPUS, effort="low", cache_ttl="none", status="completed", run_id="abc123",
+           reply_limit="bounded"):
+    return Series(model=model, effort=effort, cache_ttl=cache_ttl, reply_limit=reply_limit,
+                  status=status,
                   started_at="2026-12-11T09:00:00Z",
                   experiment_id=f"20261211T090000Z_{model}_{effort}_{cache_ttl}_chunk1024_iter2_{run_id}",
                   iterations=(1, 2), cumulative_usd=(0.01, 0.03))
@@ -222,3 +238,217 @@ def test_help_names_the_output_folder(capsys, flag):
 
     assert exit_info.value.code == 0
     assert "images" in capsys.readouterr().out
+
+
+# Reply limits
+
+def test_the_reply_limit_is_read_from_the_file(tmp_path, book):
+    record(tmp_path, book, cache_ttl="1h", reply_limit="unbounded")
+
+    [run] = load_series(tmp_path / "data")[0]
+
+    assert run.reply_limit == "unbounded"
+
+
+def test_schema_1_files_are_read_as_bounded(tmp_path, book):
+    path = record(tmp_path, book)
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc["schema_version"] = 1
+    del doc["environment"]["reply_limit"]
+    path.write_text(json.dumps(doc), encoding="utf-8")
+
+    runs, skipped = load_series(tmp_path / "data")
+
+    assert skipped == []
+    assert runs[0].reply_limit == "bounded"
+
+
+def test_labels_mark_unbounded_runs_and_leave_bounded_ones_unchanged():
+    runs = [series(cache_ttl="1h"), series(cache_ttl="1h", reply_limit="unbounded")]
+
+    assert labels(runs) == [f"{OPUS}_low_1h", f"{OPUS}_low_1h_unbounded"]
+
+
+def test_unbounded_runs_are_drawn_with_markers():
+    figure = build_figure(
+        [series(cache_ttl="1h"), series(cache_ttl="1h", reply_limit="unbounded")], "Runs"
+    )
+
+    markers = {line.get_label(): line.get_marker() for line in figure.axes[0].get_lines()}
+    assert markers == {f"{OPUS}_low_1h": "None", f"{OPUS}_low_1h_unbounded": "o"}
+
+
+# Coloring by reply limit
+
+BLUE, RED = "#257de0", "#ec4647"
+
+
+@pytest.mark.parametrize("model", [OPUS, SONNET, HAIKU, "claude-fable-5-2"])
+@pytest.mark.parametrize("effort", ["low", "max"])
+def test_color_by_reply_limit_draws_bounded_blue_and_unbounded_red(model, effort):
+    def color(reply_limit):
+        run = series(model=model, effort=effort, cache_ttl="1h", reply_limit=reply_limit)
+        return style(run, color_by="reply-limit")[0]
+
+    assert (color("bounded"), color("unbounded")) == (BLUE, RED)
+
+
+def test_color_by_reply_limit_keeps_the_cache_mode_line_styles():
+    styles = [style(series(cache_ttl=mode), color_by="reply-limit")
+              for mode in ("none", "5m", "1h", "miss")]
+
+    assert [linestyle for _, linestyle in styles] == ["-", "-.", "--", ":"]
+
+
+def test_color_by_model_is_the_default():
+    run = series(cache_ttl="1h", reply_limit="unbounded")
+
+    assert style(run) == style(run, color_by="model") != style(run, color_by="reply-limit")
+
+
+def test_figures_colored_by_reply_limit_draw_every_line_blue_or_red():
+    runs = [series(cache_ttl="1h"), series(cache_ttl="1h", reply_limit="unbounded")]
+
+    figures = build_figures(runs, color_by="reply-limit")
+
+    for figure in figures.values():
+        colors = {line.get_label(): line.get_color() for line in figure.axes[0].get_lines()}
+        assert colors == {f"{OPUS}_low_1h": BLUE, f"{OPUS}_low_1h_unbounded": RED}
+
+
+def test_color_by_reply_limit_on_the_command_line(tmp_path, book):
+    record(tmp_path, book, cache_ttl="1h")
+    record(tmp_path, book, cache_ttl="1h", reply_limit="unbounded", minutes=1)
+    out = tmp_path / "images"
+
+    code = main([str(tmp_path / "data"), "--out", str(out), "--color-by", "reply-limit"])
+
+    assert code == 0
+    assert sorted(path.name for path in out.iterdir()) == [
+        "cumulative_cost_all.png", "cumulative_cost_low.png"]
+
+
+def test_an_unknown_color_by_is_a_usage_error(tmp_path, capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        main([str(tmp_path), "--color-by", "effort"])
+
+    assert exit_info.value.code == 2
+    assert "--color-by" in capsys.readouterr().err
+
+
+def test_help_explains_color_by(capsys):
+    with pytest.raises(SystemExit):
+        main(["--help"])
+
+    help_text = capsys.readouterr().out
+    assert "--color-by" in help_text
+    assert "reply-limit" in help_text
+
+
+# The idle-break projection
+
+def idle_projections(turns=6, break_after=3, measured=6):
+    """Projections of a small chained run with `measured` turns."""
+    usages, cached = [], 0
+    for number in range(1, measured + 1):
+        written = 1000 if number == 1 else 500
+        usages.append(TokenUsage(input_tokens=4, cache_write_1h_tokens=written,
+                                 cache_read_tokens=cached, output_tokens=100))
+        cached += written
+    baseline = Baseline(path=Path("base.json"), model=OPUS, effort="xhigh", cache_ttl="1h",
+                        chunk_size=12000, reply_limit="bounded", turns=tuple(usages))
+    return project(baseline, Assumptions(turns=turns, break_after=break_after))
+
+
+def idle_figure(**options):
+    return build_idle_break_figure(idle_projections(**options), title="T", subtitle="S")
+
+
+def lines_by_label(axes):
+    return {line.get_label(): line for line in axes.get_lines()
+            if not line.get_label().startswith("_")}
+
+
+def texts(figure):
+    return [t.get_text() for axes in figure.axes for t in axes.texts]
+
+
+def test_the_top_panel_shows_each_request_cost_with_the_compaction_between_turns():
+    projections = idle_projections()
+    figure = build_idle_break_figure(projections, title="T", subtitle="S")
+
+    top, bottom = figure.axes
+    lines = lines_by_label(top)
+    assert list(lines) == ["no-break", "keep", "compact"]
+    compact = projections["compact"]
+    assert list(lines["compact"].get_xdata()) == [1, 2, 3, 3.5, 4, 5, 6]
+    assert list(lines["compact"].get_ydata()) == pytest.approx(
+        [r.cost.total for r in compact.requests])
+    assert list(lines["keep"].get_xdata()) == [1, 2, 3, 4, 5, 6]
+
+
+def test_the_bottom_panel_shows_the_running_cost_and_names_each_line_at_its_end():
+    projections = idle_projections()
+    figure = build_idle_break_figure(projections, title="T", subtitle="S")
+
+    bottom = figure.axes[1]
+    for variant, line in lines_by_label(bottom).items():
+        costs = [r.cost.total for r in projections[variant].requests]
+        assert list(line.get_ydata()) == pytest.approx(
+            [sum(costs[: n + 1]) for n in range(len(costs))])
+        assert f"{variant} ${projections[variant].cost.total:.2f}" in texts(figure)
+
+
+def test_the_break_is_marked_where_the_cache_expires():
+    figure = idle_figure(break_after=3)
+
+    assert "lunch: cache expires" in texts(figure)
+    for axes in figure.axes:
+        assert any(list(line.get_xdata()) == [3.5, 3.5] for line in axes.get_lines())
+
+
+def test_extrapolated_turns_are_marked_only_when_there_are_some():
+    assert "extrapolated" in texts(idle_figure(turns=8, measured=6))
+    assert "extrapolated" not in texts(idle_figure(turns=6, measured=6))
+
+
+def test_each_variant_has_its_own_color_and_the_reference_is_dashed():
+    lines = lines_by_label(idle_figure().axes[0])
+
+    assert {name: line.get_color() for name, line in lines.items()} == IDLE_BREAK_COLORS
+    assert IDLE_BREAK_COLORS == {"no-break": "#257de0", "keep": "#ec4647", "compact": "#008a17"}
+    assert lines["no-break"].get_linestyle() == "--"
+    assert lines["keep"].get_linestyle() == lines["compact"].get_linestyle() == "-"
+
+
+def test_the_title_and_subtitle_are_drawn():
+    figure = idle_figure()
+
+    assert {"T", "S"} <= {t.get_text() for t in figure.texts}
+
+
+def test_a_long_subtitle_wraps_to_stay_inside_the_figure():
+    figure = build_idle_break_figure(idle_projections(), title="T", subtitle="word " * 80)
+
+    [subtitle] = [t.get_text() for t in figure.texts if t.get_text().startswith("word")]
+    assert all(len(line) <= 140 for line in subtitle.splitlines())
+    assert len(subtitle.splitlines()) > 1
+
+
+def test_idle_break_runs_are_labeled_with_their_variant_and_the_compaction_sits_between_turns(
+    tmp_path, book
+):
+    config = Config(api_key="sk-test", model=OPUS, effort="xhigh", cache_ttl="1h", iterations=2,
+                    source_path=book, data_dir=tmp_path / "data")
+    recorder = ExperimentRecorder.start(
+        config, request_settings={}, started_at=T0,
+        extra_environment={"idle_break": {"variant": "compact", "break_after": 1}})
+    for record_ in ({"iteration": 1}, {"iteration": 1, "kind": "compaction"}, {"iteration": 2}):
+        recorder.add_iteration(record_, TokenUsage(input_tokens=100),
+                               Cost(input=0.01, no_cache_baseline=0.01))
+    recorder.finish("completed")
+
+    [run], _ = load_series(tmp_path / "data")
+
+    assert run.iterations == (1, 1.5, 2)
+    assert run.settings == f"{OPUS}_xhigh_1h_compact"

@@ -41,14 +41,17 @@ report.main:  data/*.json  ->  one comparison table per group of settings
 
 | Module | Job | Side effects |
 |---|---|---|
-| `config.py` | reads and validates the six settings; reports every problem in one `ConfigError` | none |
+| `config.py` | reads and validates the seven settings; reports every problem in one `ConfigError` | none |
 | `chunks.py` | splits the book into fixed-size character chunks with offsets | reads the book |
 | `pricing.py` | price table, usage normalization, cost and no-cache baseline | none |
 | `cache_modes.py` | the four modes, the system prompt, history entries, request building | random session ids |
 | `recorder.py` | the experiment document, running totals, atomic saves | reads the book for its fingerprint; writes `data/` |
 | `runner.py` | the iteration loop and the failure policy | calls the client it receives |
 | `cli.py` | wires the real dependencies, prints progress, maps outcomes to exit codes | reads the environment; prints |
+| `reply_limit.py` | runs the bounded and unbounded variants under a 1h cache and compares them | reads the environment; prints |
 | `report.py` | the comparison table over saved experiments, standard library only | reads `data/` |
+| `idle_break.py` | runs no-break, keep and compact sessions with a simulated idle break, then compares them | reads the environment; calls the client; writes `data/` and a PNG; prints |
+| `idle_projection.py` | re-prices one saved cached run as a session with an idle break: no-break, keep, compact | reads one file; writes a PNG to `images/` |
 | `plot.py` | running-cost graphs over saved experiments, one per effort and one with every run | reads `data/`; writes `images/` |
 
 The modules that decide what to send and what it costs (`config`, `chunks`, `pricing`,
@@ -112,7 +115,14 @@ into every experiment file. Newer models reject `budget_tokens`, and the SDK's d
 Requests are non-streaming. The reply is one sentence, and 16,000 tokens leaves room for thinking
 at any effort while staying within what the SDK allows without streaming. The task (summarize each
 passage in one sentence of at most 25 words) keeps output small and steady, so the input side,
-where caching acts, dominates the cost. The default effort, `low`, keeps thinking tokens and their
+where caching acts, dominates the cost.
+
+`REPLY_LIMIT=unbounded` swaps in a second system prompt without the length limit
+(`cache_modes.SYSTEM_PROMPT_TEMPLATES`). It exists to measure what the limit itself is worth: the
+limit shortens the visible reply, but at high effort most output tokens are thinking, which the
+prompt doesn't bound. Longer replies also grow the history, so they show up again as cache writes
+and reads. The `bounded` text is the original prompt, byte for byte, so its runs compare directly
+with the version-1 files in `data/`. The default effort, `low`, keeps thinking tokens and their
 run-to-run noise down.
 
 ### Chunks measured in characters
@@ -155,7 +165,10 @@ The recorder writes `<name>.json.tmp` and renames it over `<name>.json` when the
 every iteration, and at the finish. A crash or Ctrl-C therefore leaves valid JSON with every
 finished iteration. File names start with a UTC timestamp, encode the settings and end with a
 random run id, so they sort by time and two runs never collide. Readers check `schema_version` to
-detect a format change.
+detect a format change. Version 2 added the reply limit. Version 3 added each entry's kind (`turn`
+or `compaction`), the count of requests next to the count of turns, and the optional block and
+name tag of the idle-break driver. The readers accept versions 1 to 3 and treat version-1 runs as
+`bounded`, which is what they were.
 
 ### Failure policy
 
@@ -189,9 +202,9 @@ a restricted `PATH`. No test reaches the network or needs a key.
 ### The report
 
 `cache-demo-report` uses the standard library only. It groups runs by model, effort, chunk size and
-requested iterations, and lists each group in the order none, 5m, 1h, miss. The "vs none" column
-divides by the latest completed `none` run in the group, and only for runs that completed as many
-iterations: a partial run costs less for the wrong reason. The report skips unrelated JSON files in
+requested iterations, and lists each group in the order none, 5m, 1h, miss, bounded before
+unbounded. The "vs none" column divides by the latest completed `none` run in the group with the
+same reply limit, and only for runs that completed as many iterations: a partial run costs less for the wrong reason. The report skips unrelated JSON files in
 `data/` with a warning.
 
 ### The graphs
@@ -210,6 +223,12 @@ no iterations.
   shades are an OKLCH ramp at one hue, checked with a color-vision-deficiency validator: every
   ramp steps visibly, and the three families stay apart at every effort. Families without a
   ramp are drawn in gray.
+- **Bounded vs unbounded in two colors.** In a `cache-demo-reply-limit` pair both runs share
+  model, effort and cache mode, so the default look gives them the same color and only the dots
+  tell them apart. `--color-by reply-limit` draws bounded blue and unbounded red, two slots of
+  the dataviz reference palette that pass its color-vision-deficiency and contrast checks. The
+  dots stay, so the difference never rests on color alone. It is opt-in, because over all of
+  `data/` it would give every run with the same reply limit the same color.
 - **matplotlib.** Drawing PNGs needs a plotting library, so `matplotlib` is a dependency. The
   graphs use its object API (`Figure` and `savefig`, no `pyplot`), so no display backend is
   needed. `report.py` doesn't import it and stays standard-library only.
@@ -220,6 +239,91 @@ no iterations.
 exits 1 doesn't end the sweep, so the report can still show it. Exit 2 (bad settings) or 130
 (Ctrl-C) stops it at once, since later runs would fail the same way or the user wants out. The
 script sticks to constructs that work in macOS's bash 3.2.
+
+### The reply-limit driver
+
+`cache-demo-reply-limit` runs the conversation twice through the same `run_experiment`, changing
+only `REPLY_LIMIT`, so the two runs differ in the system prompt alone. It is a Python command
+rather than a script like `run_all_modes.sh` because it has to switch on `require_cache_hits` and
+read both saved files back for the comparison.
+
+- **1-hour cache, forced.** `CACHE_TTL` is overwritten before `load_config`, so a value in `.env`
+  can't turn the comparison into something else. The two variants have different system prompts,
+  so each run builds and reads its own cache; they never share one.
+- **Every request must hit.** The runner's cache-miss check compares each request's cache reads
+  with the previous request's reads plus writes, which matched every `1h` run in `data/`. In
+  `cache-demo` a miss is a note; here it stops the run, because a run with a miss no longer
+  measures the reply limit alone. The first request can't read anything, so it must write instead.
+- **A larger default chunk.** At 1,024 characters the first request is about 480 tokens, under
+  the 512-token minimum, so it caches nothing and the second request has nothing to read. The
+  chunk-1470 runs in `data/` started at about 650 tokens and cached from the first request.
+- **Bounded first, and only then unbounded.** If the bounded run stops or fails, the unbounded
+  run would have nothing to compare with, so it is skipped and the exit code says why.
+
+### The idle-break projection
+
+`cache-demo-idle-projection` asks what a lunch break costs a long session, and whether compacting
+before it pays. It is a projection from recorded token counts, not a run. A real expiry needs an
+idle hour, and the token arithmetic follows from the documented cache rules, which every `1h`
+run in `data/` matched.
+
+- **Built on a measured run.** The baseline must be a completed `5m` or `1h` run whose cache chain
+  never broke (each turn reads exactly what the turn before it read and wrote), so the per-turn
+  growth and output are real. Turns past its end repeat its average growth and output and are
+  flagged, and the chart shades them.
+- **keep.** After an expiry the API bills the next request as if nothing were cached: turn B+1
+  writes everything it would have read. Every later turn is unchanged, since it reads what B+1
+  wrote.
+- **compact.** The summary request goes out before the break, while the cache is warm, so it reads
+  the whole history at the cache-read price and writes only its own small instruction
+  (`COMPACTION_PROMPT_TOKENS`). Its output is the summary plus thinking, the two assumptions. Turn
+  B+1 writes the first prompt plus the summary. After that the conversation grows by the
+  measured amounts, but every turn reads a much shorter prefix. That shorter prefix accounts for
+  most of the saving, not the break itself.
+- **One cost formula.** Every request goes through `pricing.compute_cost`, with writes at the
+  baseline's TTL. `break_even_summary_tokens` searches for the longest summary that still costs
+  no more than keep, which shows how much the conclusion depends on the assumed summary size.
+- **The chart lives in `plot.py`.** `build_idle_break_figure` takes the projections duck-typed and
+  imports `idle_projection` only for type checking, so the two modules don't import each other.
+  The three variants are blue (no-break), red (keep) and green (compact), as the project owner
+  asked; the validator passes them all-pairs, with red and green in the color-vision-deficiency
+  floor band. So every line is also named at its end, and the no-break reference is dashed and
+  drawn on top, where it stays visible while keep costs the same per request.
+- **What it leaves out.** The system prompt here is under 100 tokens. In Claude Code the system
+  prompt and tool definitions survive compaction and are written again after any expiry, which
+  shrinks the relative saving. Output, which compaction doesn't touch, is larger there too. A
+  paid version would draw a new session id at the break, the way `miss` does, to bill an expiry
+  without waiting for one.
+
+### The idle-break driver
+
+`cache-demo-idle-break` measures what the projection computes. It runs its own loop rather than
+`run_experiment`, because the compact variant sends a request that isn't a turn and swaps the
+history in the middle of the session. It reuses `build_request`, the history helpers, the
+recorder and the runner's stop policy.
+
+- **A simulated expiry.** Waiting an hour per run would cost time, not accuracy. After turn B the
+  driver draws a new session id, the same way `miss` does for every request, so turn B+1 can read
+  nothing cached before the break. An unexpired cache would not change the bill, so the run
+  measures exactly what an expiry costs.
+- **Compaction on the warm cache.** The summary request is the session's request B+1 with a user
+  message asking for a summary in place of the next passage. It reads everything turn B cached
+  and writes only its own few tokens. Its reply, after a fixed preamble, becomes the history:
+  one user message, followed by the next passage as a second user message, which the API merges
+  into one turn. The cache marker stays on the newest user block, so later turns stay
+  byte-stable.
+- **Planned and unplanned misses.** The turn after the break must read nothing and write its
+  prompt. Every other request, the summary request included, must read everything the request
+  before it read or wrote. Anything else stops the run and skips the rest, so a paid run never
+  goes on measuring the wrong thing. A summary cut off by `max_tokens` stops it too.
+- **Schema 3.** The summary request is saved as an entry of kind `compaction` with the turn it
+  follows, so the files tell turns and requests apart and the graphs place it halfway between
+  turns. The `idle_break` block records the variant, the break turn and the exact texts sent.
+- **The book repeats.** Fifty 12,000-character chunks need the book about four times;
+  `iter_chunks(..., repeat=True)` starts it again, so every turn adds the same amount.
+- **Comparison and chart.** `projection_from_document` turns a saved run into the same
+  `Projection` the projection command uses, so the measured table and chart come from the same
+  code as the projected ones.
 
 ## What the numbers should show
 
