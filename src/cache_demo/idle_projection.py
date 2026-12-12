@@ -22,6 +22,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from cache_demo.plot import write_idle_break_graph
 from cache_demo.pricing import PRICING, Cost, TokenUsage, compute_cost
 from cache_demo.report import READABLE_SCHEMAS, format_table
 
@@ -59,6 +60,9 @@ paid run can measure them.
 columns: requests (compact adds the compaction request); prompt = read + write + uncached;
   before $ = turns 1..B; break $ = turn B+1, plus the compaction request in compact;
   after $ = the turns after that; vs no-break = total relative to no-break
+
+chart: --out/idle_break_projection_<model>_<effort>_<ttl>_chunk<N>_turns<N>_break<B>.png, the
+  cost of each request (keep's spike after the break) and the running cost of each variant
 
 This is a projection from recorded token counts: no API calls, no key needed, free.
 exit codes: 0 done, 2 bad arguments or unusable baseline
@@ -143,6 +147,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--thinking-tokens", type=_count(0), default=defaults.thinking_tokens,
                         help="assumed thinking tokens of the compaction request "
                              f"(default: {defaults.thinking_tokens:,})")
+    parser.add_argument("--out", default="images", type=Path,
+                        help="folder for the chart, created if missing (default: images)")
     args = parser.parse_args(argv)
     assumptions = Assumptions(args.turns, args.break_after, args.summary_tokens,
                               args.thinking_tokens)
@@ -155,7 +161,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         return EXIT_USAGE_ERROR
     print(format_projection(baseline, assumptions, projections,
                             break_even_summary_tokens(baseline, assumptions)))
+    print()
+    print(write_idle_break_graph(projections, args.out / chart_name(baseline, assumptions),
+                                 title=chart_title(baseline, assumptions),
+                                 subtitle=chart_subtitle(baseline, assumptions)))
     return 0
+
+
+def chart_name(baseline: Baseline, assumptions: Assumptions) -> str:
+    return (f"idle_break_projection_{baseline.model}_{baseline.effort}_{baseline.cache_ttl}"
+            f"_chunk{baseline.chunk_size}_turns{assumptions.turns}"
+            f"_break{assumptions.break_after}.png")
+
+
+def chart_title(baseline: Baseline, assumptions: Assumptions) -> str:
+    return (f"A lunch break after turn {assumptions.break_after} of {assumptions.turns}: "
+            f"{baseline.model}, effort {baseline.effort}, {baseline.cache_ttl} cache")
+
+
+def chart_subtitle(baseline: Baseline, assumptions: Assumptions) -> str:
+    return (f"Projected from the measured run {baseline.path.name}. keep: the cache expires "
+            "and the whole history is written again. compact: the history is summarized "
+            f"before lunch (assumed {assumptions.summary_tokens:,} summary + "
+            f"{assumptions.thinking_tokens:,} thinking tokens).")
 
 
 def format_projection(

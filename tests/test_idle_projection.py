@@ -331,3 +331,35 @@ def test_a_negative_summary_is_a_usage_error(tmp_path, book):
         main([str(path), "--summary-tokens", "-1"])
 
     assert exit_info.value.code == 2
+
+
+@pytest.fixture(autouse=True)
+def in_tmp(monkeypatch, tmp_path):
+    """Graphs land in tmp_path/images, never in the repository."""
+    monkeypatch.chdir(tmp_path)
+
+
+def test_the_chart_is_saved_under_a_name_that_holds_the_settings(tmp_path, book, capsys):
+    path = baseline_file(tmp_path, book, chain(6))
+
+    main([str(path), "--turns", "6", "--break-after", "3", "--out", str(tmp_path / "graphs")])
+
+    png = tmp_path / "graphs" / "idle_break_projection_claude-opus-5-5_xhigh_1h_chunk12000_turns6_break3.png"
+    assert png.read_bytes().startswith(b"\x89PNG")
+    assert str(png) in capsys.readouterr().out
+
+
+def test_the_chart_goes_to_images_by_default(tmp_path, book):
+    path = baseline_file(tmp_path, book, chain(6))
+
+    main([str(path), "--turns", "6", "--break-after", "3"])
+
+    assert len(list((tmp_path / "images").glob("idle_break_projection_*.png"))) == 1
+
+
+def test_nothing_is_saved_when_the_baseline_is_unusable(tmp_path, book):
+    path = baseline_file(tmp_path, book, chain(3), cache_ttl="none")
+
+    main([str(path)])
+
+    assert not (tmp_path / "images").exists()
