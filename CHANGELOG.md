@@ -4,14 +4,14 @@ This file records what changed and why. It opens with a hand-off for whoever pic
 next, human or agent. `AGENTS.md` lists the commands and rules, and `architecture.md` explains the
 design.
 
-## Hand-off (2026-12-11)
+## Hand-off (2026-12-12)
 
 Update this section whenever the state below changes.
 
 ### Resuming
 
 1. Read `CLAUDE.md`, which imports `AGENTS.md`.
-2. Run `uv sync` and `uv run pytest`; expect 166 passed, offline, in about 3 seconds.
+2. Run `uv sync` and `uv run pytest`; expect 219 passed, offline, in about 4 seconds.
 3. Check `git log --oneline` and `git status` against the state below.
 4. Read "Waiting on the project owner" before doing anything that costs money or leaves this
    machine.
@@ -24,6 +24,10 @@ Update this section whenever the state below changes.
   `cache-demo-reply-limit` (on branch `reply-limit-driver`, not yet run for real),
   `scripts/run_all_modes.sh`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `architecture.md` and this
   file.
+- `cache-demo-idle-projection` (branch `idle-break-projection`, off `reply-limit-driver`)
+  projects a lunch break in a 50-turn Opus `xhigh` session for free: keep $4.21, compact $2.94,
+  no break $3.35 (`findings.md`). Phase 2, paid runs that measure it, is only sketched in the
+  plan; nothing for it is built yet.
 - `images/` holds the six graphs `cache-demo-plot` draws from `data/`. Rerun it after new paid
   runs, and commit the regenerated PNGs along with the new experiment files.
 - `data/` holds 36 paid runs from 2026-12-11 ($9.47 in total), and `findings.md` summarizes
@@ -31,7 +35,9 @@ Update this section whenever the state below changes.
   iterations each. Nobody has run `5m`, effort `low` (apart from one Haiku `miss` run) or Opus
   `max` `miss`. The README's cost figures now come from these runs.
 - The `ANTHROPIC_API_KEY` exported in the owner's shell returns `401 invalid x-api-key`, and an
-  exported key wins over `.env`. Ask the owner which key to bill before a paid run.
+  exported key wins over `.env`. Ask the owner which key to bill before a paid run. On 2026-12-12
+  the owner gave a different key in the chat; a free Models API call accepted it. Pass it inline,
+  never store it.
 
 ### Waiting on the project owner
 
@@ -44,6 +50,11 @@ measure it. Total cost should rank 5m < 1h < none < miss.
 iterations and the 1,470-character default chunk, estimate about $2 for the pair at effort `max`
 and about $0.40 at `high`; thinking varies from run to run. The shell exports `CLAUDE_EFFORT`,
 which wins over `.env`.
+
+**Paid idle-break runs (phase 2).** Three 50-turn sessions (no break, keep, compact) at the
+projection's settings would cost about $10.50 at 1h, plus a smoke test of a few cents. The code
+doesn't exist yet: it needs a session-id change at the break, a compaction request, a repeating
+chunk reader and schema 3. Plan it with the owner first.
 
 ### Known issues
 
@@ -83,6 +94,14 @@ unless asked.
 ## [Unreleased]
 
 ### Added
+
+- `cache-demo-idle-projection` (`idle_projection.py`): what a lunch break costs a long cached
+  session, with and without compacting first. It re-prices one completed `5m`/`1h` run from
+  `data/` as no-break, keep (the cache expires after turn B and turn B+1 writes its whole
+  prompt) and compact (a summary request on the warm cache before the break, after which the
+  session restarts from the first prompt plus the summary). It prints a table and the break-even
+  summary size, and saves a two-panel chart (`plot.build_idle_break_figure`) to `images/`. Free,
+  no API calls, nothing written to `data/`. `findings.md` has the projected numbers.
 
 - `cache-demo-reply-limit` (`reply_limit.py`): the same conversation twice, `bounded` then
   `unbounded` replies, under a forced 1-hour cache with `require_cache_hits=True`, then a
