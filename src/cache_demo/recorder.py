@@ -35,7 +35,9 @@ from cache_demo.pricing import (
 )
 
 # 2 added environment.reply_limit and the reply limit in the experiment id.
-SCHEMA_VERSION = 2
+# 3 added each entry's kind ("turn" or "compaction"), summary.requests, and the optional
+#   environment block and name tag a driver can add (cache-demo-idle-break's idle_break).
+SCHEMA_VERSION = 3
 FINISHED_STATUSES = ("completed", "stopped", "failed", "interrupted")
 
 
@@ -56,11 +58,16 @@ class ExperimentRecorder:
         request_settings: Mapping[str, Any],
         started_at: datetime | None = None,
         run_id: str | None = None,
+        extra_environment: Mapping[str, Any] | None = None,
+        tag: str | None = None,
+        note: str | None = None,
     ) -> ExperimentRecorder:
         """Create the experiment file (status "running") and return its recorder.
 
         `request_settings` are the fixed request parameters (max_tokens, thinking, ...)
-        copied into the environment block.
+        copied into the environment block. A driver can add its own `extra_environment`
+        keys, a `tag` placed before the run id in the name, and a `note` appended to the
+        description.
         """
         started_at = (started_at or datetime.now(timezone.utc)).astimezone(timezone.utc)
         experiment_id = "_".join(
@@ -72,20 +79,22 @@ class ExperimentRecorder:
                 config.reply_limit,
                 f"chunk{config.chunk_size}",
                 f"iter{config.iterations}",
+                *([tag] if tag else []),
                 run_id or secrets.token_hex(3),
             ]
         )
         document = {
             "schema_version": SCHEMA_VERSION,
             "experiment_id": experiment_id,
-            "description": _describe(config),
+            "description": _describe(config) + (f" {note}" if note else ""),
             "status": "running",
             "status_reason": None,
             "started_at": _timestamp(started_at),
             "finished_at": None,
-            "environment": _environment(config, request_settings),
+            "environment": {**_environment(config, request_settings),
+                            **(extra_environment or {})},
             "pricing": _pricing_block(PRICING[config.model]),
-            "summary": _summary(0, TokenUsage(), Cost()),
+            "summary": _summary(0, 0, TokenUsage(), Cost()),
             "iterations": [],
         }
         config.data_dir.mkdir(parents=True, exist_ok=True)
@@ -103,11 +112,13 @@ class ExperimentRecorder:
         """Append one iteration, update the session totals, save, and return the entry.
 
         `record` holds what the runner observed (iteration number, session id, chunk,
-        reply, ...); usage, cost, hit ratio and running totals are added here.
+        reply, ...); its "kind" defaults to "turn". Usage, cost, hit ratio and running totals
+        are added here.
         """
         self._usage_total += usage
         self._cost_total += cost
         entry = {
+            "kind": "turn",
             **record,
             "usage": _usage_block(usage),
             "cost_usd": _cost_block(cost),
@@ -118,9 +129,9 @@ class ExperimentRecorder:
             },
         }
         self._doc["iterations"].append(entry)
-        self._doc["summary"] = _summary(
-            len(self._doc["iterations"]), self._usage_total, self._cost_total
-        )
+        entries = self._doc["iterations"]
+        turns = sum(1 for e in entries if e["kind"] == "turn")
+        self._doc["summary"] = _summary(turns, len(entries), self._usage_total, self._cost_total)
         self._save()
         return entry
 
@@ -219,10 +230,12 @@ def _hit_ratio(usage: TokenUsage) -> float:
     return usage.cache_read_tokens / usage.prompt_tokens if usage.prompt_tokens else 0.0
 
 
-def _summary(iterations: int, usage: TokenUsage, cost: Cost) -> dict[str, Any]:
+def _summary(iterations: int, requests: int, usage: TokenUsage, cost: Cost) -> dict[str, Any]:
+    """`iterations` counts turns; `requests` also counts any compaction request."""
     baseline = cost.no_cache_baseline
     return {
         "iterations_completed": iterations,
+        "requests": requests,
         "tokens": _usage_block(usage),
         "cost_usd": {
             **_cost_block(cost),

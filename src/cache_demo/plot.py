@@ -91,14 +91,18 @@ class Series:
     status: str
     started_at: str
     experiment_id: str
-    iterations: tuple[int, ...]
-    cumulative_usd: tuple[float, ...]  # session total after each iteration
+    # Turn of each request; a compaction request sits halfway after the turn it follows.
+    iterations: tuple[float, ...]
+    cumulative_usd: tuple[float, ...]  # session total after each request
+    idle_variant: str | None = None  # cache-demo-idle-break: no-break, keep or compact
 
     @property
     def settings(self) -> str:
         text = f"{self.model}_{self.effort}_{self.cache_ttl}"
         # Bounded runs keep the label they had before reply limits existed.
-        return text if self.reply_limit == "bounded" else f"{text}_{self.reply_limit}"
+        if self.reply_limit != "bounded":
+            text += f"_{self.reply_limit}"
+        return f"{text}_{self.idle_variant}" if self.idle_variant else text
 
     @property
     def run_id(self) -> str:
@@ -164,9 +168,13 @@ def _read_series(path: Path) -> Series:
         status=doc["status"],
         started_at=doc["started_at"],
         experiment_id=doc["experiment_id"],
-        iterations=tuple(int(entry["iteration"]) for entry in iterations),
+        iterations=tuple(
+            int(entry["iteration"]) + (0.5 if entry.get("kind") == "compaction" else 0)
+            for entry in iterations
+        ),
         cumulative_usd=tuple(float(entry["session_totals"]["cost_usd"]["total"])
                              for entry in iterations),
+        idle_variant=(env.get("idle_break") or {}).get("variant"),
     )
 
 
@@ -226,7 +234,7 @@ def build_figure(runs: Sequence[Series], title: str, *, color_by: str = "model")
     axes.set_yscale("log")
     axes.yaxis.set_major_formatter(FuncFormatter(_dollars))
     axes.yaxis.set_minor_formatter(NullFormatter())
-    last = max(max(run.iterations) for run in runs)
+    last = int(max(max(run.iterations) for run in runs))
     axes.set_xlim(1, max(last, 2))
     axes.set_xticks(_iteration_ticks(last))
     axes.set_title(title, loc="left", color=TEXT)

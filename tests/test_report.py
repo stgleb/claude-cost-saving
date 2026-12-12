@@ -176,3 +176,31 @@ def test_schema_1_files_count_as_bounded(tmp_path, book, capsys):
 
     assert err == ""
     assert rows(out)[0][:2] == ["none", "bounded"]
+
+
+def test_idle_break_runs_form_their_own_group_with_the_variant_in_the_mode(
+    tmp_path, book, capsys
+):
+    record(tmp_path, book, "1h")
+    usage, cost = PER_ITERATION["1h"]
+    for minutes, variant in enumerate(["compact", "no-break", "keep"], start=1):
+        config = Config(api_key="sk-test", effort="low", cache_ttl="1h", iterations=2,
+                        source_path=book, data_dir=tmp_path / "data")
+        recorder = ExperimentRecorder.start(
+            config, request_settings={}, started_at=T0 + timedelta(minutes=minutes),
+            extra_environment={"idle_break": {"variant": variant, "break_after": 1}})
+        recorder.add_iteration({"iteration": 1}, usage, cost)
+        if variant == "compact":
+            recorder.add_iteration({"iteration": 1, "kind": "compaction"}, usage, cost)
+        recorder.add_iteration({"iteration": 2}, usage, cost)
+        recorder.finish("completed")
+
+    _, out, _ = report(tmp_path, capsys)
+
+    assert "claude-opus-5-5 | effort low | chunk 1,024 chars | 2 iterations\n" in out
+    assert ("claude-opus-5-5 | effort low | chunk 1,024 chars | 2 iterations"
+            " | lunch break after turn 1") in out
+    idle = [line.split() for line in out.split("lunch break after turn 1")[1].splitlines()
+            if line.startswith("1h:")]
+    assert [(row[0], row[3]) for row in idle] == [("1h:no-break", "2"), ("1h:keep", "2"),
+                                                  ("1h:compact", "2")]

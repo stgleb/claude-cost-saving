@@ -34,7 +34,7 @@ def test_starting_writes_a_self_contained_file_describing_the_environment(config
     recorder = start(config)
 
     doc = load(recorder)
-    assert doc["schema_version"] == 2
+    assert doc["schema_version"] == 3
     assert doc["status"] == "running"
     assert doc["started_at"] == "2026-12-11T12:34:56Z"
     assert doc["iterations"] == []
@@ -180,3 +180,28 @@ def test_an_unbounded_run_records_its_reply_limit_and_prompt(config):
     assert doc["environment"]["system_prompt_template"] == SYSTEM_PROMPT_TEMPLATES["unbounded"]
     assert "reply_limit=unbounded" in doc["description"]
     assert "_5m_unbounded_chunk1024_" in recorder.path.name
+
+
+def test_every_entry_has_a_kind_and_only_turns_count_as_iterations(config):
+    recorder = start(config)
+    usage = TokenUsage(input_tokens=100)
+
+    recorder.add_iteration({"iteration": 1}, usage, Cost(input=0.001))
+    recorder.add_iteration({"iteration": 1, "kind": "compaction"}, usage, Cost(input=0.002))
+    recorder.add_iteration({"iteration": 2, "kind": "turn"}, usage, Cost(input=0.004))
+
+    doc = load(recorder)
+    assert [entry["kind"] for entry in doc["iterations"]] == ["turn", "compaction", "turn"]
+    assert doc["summary"]["iterations_completed"] == 2
+    assert doc["summary"]["requests"] == 3
+    assert doc["summary"]["cost_usd"]["total"] == pytest.approx(0.007)
+
+
+def test_a_driver_can_add_an_environment_block_a_name_tag_and_a_note(config):
+    recorder = start(config, extra_environment={"idle_break": {"variant": "keep"}},
+                     tag="idle-keep-b25", note="The cache expires after turn 25.")
+
+    doc = load(recorder)
+    assert doc["environment"]["idle_break"] == {"variant": "keep"}
+    assert doc["experiment_id"].endswith("_iter10_idle-keep-b25_a3f9c2")
+    assert doc["description"].endswith(" The cache expires after turn 25.")

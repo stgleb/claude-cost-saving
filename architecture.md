@@ -164,8 +164,10 @@ The recorder writes `<name>.json.tmp` and renames it over `<name>.json` when the
 every iteration, and at the finish. A crash or Ctrl-C therefore leaves valid JSON with every
 finished iteration. File names start with a UTC timestamp, encode the settings and end with a
 random run id, so they sort by time and two runs never collide. Readers check `schema_version` to
-detect a format change. Version 2 added the reply limit; the readers accept versions 1 and 2 and
-treat version-1 runs as `bounded`, which is what they were.
+detect a format change. Version 2 added the reply limit. Version 3 added each entry's kind (`turn`
+or `compaction`), the count of requests next to the count of turns, and the optional block and
+name tag of the idle-break driver. The readers accept versions 1 to 3 and treat version-1 runs as
+`bounded`, which is what they were.
 
 ### Failure policy
 

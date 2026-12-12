@@ -121,11 +121,14 @@ tests/            one test file per module; conftest.py has FakeClient (records 
 
 ## Experiment files
 
-`data/<UTC time>_<model>_<effort>_<ttl>_<reply limit>_chunk<N>_iter<N>_<run id>.json`,
-`schema_version` 2, valid JSON after every iteration. Version 2 added `environment.reply_limit` and
-the reply limit in the name; the report and the graphs still read version 1 files (all of `data/`
-from 2026-12-11) and treat them as `bounded`. Top-level keys: `experiment_id`, `description`, `status`
+`data/<UTC time>_<model>_<effort>_<ttl>_<reply limit>_chunk<N>_iter<N>[_<tag>]_<run id>.json`,
+`schema_version` 3, valid JSON after every iteration. Version 2 added `environment.reply_limit` and
+the reply limit in the name. Version 3 added each entry's `kind` (`turn` or `compaction`),
+`summary.requests` (turns plus compaction requests; `iterations_completed` counts turns), and the
+optional tag and `environment.idle_break` block that `cache-demo-idle-break` writes. The report and
+the graphs read versions 1 to 3 and treat version 1 files (all of `data/` from 2026-12-11) as
+`bounded`. Top-level keys: `experiment_id`, `description`, `status`
 (`running|completed|stopped|failed|interrupted`), `status_reason`, `started_at`, `finished_at`,
-`environment`, `pricing`, `summary`, `iterations`. Each entry in `iterations` has `iteration`,
-`session_id`, `chunk`, `request_id`, `latency_ms`, `stop_reason`, `stop_details`, `reply`, `notes`,
-`usage_raw`, `usage`, `cost_usd`, `cache_hit_ratio` and `session_totals`.
+`environment`, `pricing`, `summary`, `iterations`. Each entry in `iterations` has `kind`,
+`iteration`, `session_id`, `chunk`, `request_id`, `latency_ms`, `stop_reason`, `stop_details`,
+`reply`, `notes`, `usage_raw`, `usage`, `cost_usd`, `cache_hit_ratio` and `session_totals`.

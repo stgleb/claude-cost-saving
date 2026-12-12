@@ -2,7 +2,8 @@
 
 Runs with the same model, effort, chunk size and iteration count form a group;
 within a group the cache modes are listed none, 5m, 1h, miss, bounded replies before
-unbounded ones. No third-party dependencies.
+unbounded ones. The runs of cache-demo-idle-break form a group of their own per break
+point, with the variant after the mode (1h:keep). No third-party dependencies.
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ from pathlib import Path
 from cache_demo.config import VALID_REPLY_LIMITS
 
 MODE_ORDER = ("none", "5m", "1h", "miss")
-READABLE_SCHEMAS = (1, 2)  # schema 1 predates REPLY_LIMIT: every run was bounded
+READABLE_SCHEMAS = (1, 2, 3)  # schema 1 predates REPLY_LIMIT: every run was bounded
+IDLE_BREAK_ORDER = ("no-break", "keep", "compact")
 HEADERS = ("mode", "reply", "status", "iters", "prompt", "read", "write", "hit",
            "input $", "output $", "total $", "saved", "vs none")
 LEFT_ALIGNED = 3  # mode, reply and status; every other column is a number
@@ -57,10 +59,13 @@ class Run:
     output_usd: float
     total_usd: float
     baseline_usd: float
+    idle_variant: str | None = None  # cache-demo-idle-break: no-break, keep or compact
+    break_after: int | None = None
 
     @property
-    def group(self) -> tuple[str, str, int, int]:
-        return (self.model, self.effort, self.chunk_size, self.iterations)
+    def group(self) -> tuple[str, str, int, int, int]:
+        return (self.model, self.effort, self.chunk_size, self.iterations,
+                self.break_after or 0)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -106,6 +111,7 @@ def _read_run(path: Path) -> Run:
     summary = doc["summary"]
     tokens = summary["tokens"]
     cost = summary["cost_usd"]
+    idle = env.get("idle_break") or {}
     return Run(
         name=path.name,
         model=env["model"],
@@ -125,18 +131,22 @@ def _read_run(path: Path) -> Run:
         output_usd=cost["output"],
         total_usd=cost["total"],
         baseline_usd=cost["no_cache_baseline"],
+        idle_variant=idle.get("variant"),
+        break_after=idle.get("break_after"),
     )
 
 
 def format_report(runs: Sequence[Run]) -> str:
-    groups: dict[tuple[str, str, int, int], list[Run]] = defaultdict(list)
+    groups: dict[tuple[str, str, int, int, int], list[Run]] = defaultdict(list)
     for run in runs:
         groups[run.group].append(run)
 
     sections = []
-    for (model, effort, chunk_size, iterations), members in sorted(groups.items()):
+    for (model, effort, chunk_size, iterations, break_after), members in sorted(groups.items()):
         members.sort(key=_display_order)
         title = f"{model} | effort {effort} | chunk {chunk_size:,} chars | {iterations} iterations"
+        if break_after:
+            title += f" | lunch break after turn {break_after}"
         table = format_table(
             [HEADERS, *(_row(run, _reference(members, run.reply_limit)) for run in members)]
         )
@@ -144,10 +154,11 @@ def format_report(runs: Sequence[Run]) -> str:
     return "\n\n".join([*sections, COLUMNS_HELP.rstrip()])
 
 
-def _display_order(run: Run) -> tuple[int, int, str]:
+def _display_order(run: Run) -> tuple[int, int, int, str]:
     return (
         _rank(run.cache_ttl, MODE_ORDER),
         _rank(run.reply_limit, VALID_REPLY_LIMITS),
+        _rank(run.idle_variant or "", IDLE_BREAK_ORDER),
         run.started_at,
     )
 
@@ -176,7 +187,7 @@ def _row(run: Run, reference: Run | None) -> tuple[str, ...]:
     if reference is not None and reference.total_usd and run.completed == reference.completed:
         versus = f"{run.total_usd / reference.total_usd:.2f}x"
     return (
-        run.cache_ttl,
+        f"{run.cache_ttl}:{run.idle_variant}" if run.idle_variant else run.cache_ttl,
         run.reply_limit,
         run.status,
         str(run.completed),

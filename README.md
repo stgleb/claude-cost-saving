@@ -123,23 +123,26 @@ Each iteration prints one line. For example (illustrative numbers):
 (negative when caching costs more).
 
 Each run writes `data/<UTC time>_<model>_<effort>_<ttl>_<reply limit>_chunk<N>_iter<N>_<run id>.json`
-and rewrites it after every iteration, so an interrupted run still leaves valid JSON. The file
-(`schema_version` 2) holds:
+and rewrites it after every iteration, so an interrupted run still leaves valid JSON. Runs of
+`cache-demo-idle-break` add a tag such as `idle-keep-b25` before the run id. The file
+(`schema_version` 3) holds:
 
 - `description`, `status` (`running`, `completed`, `stopped`, `failed` or `interrupted`) and
   `status_reason`
 - `environment`: model, effort, chunk size, cache mode and its explanation, reply limit, request
   settings, the source file's name, length and SHA-256, the system prompt template used, the history
-  policy, and library versions
+  policy, and library versions; idle-break runs add an `idle_break` block (variant, break turn,
+  the compaction instruction)
 - `pricing`: the price row used, with its source and date
-- `iterations`: for each request, the session id, chunk offsets and preview, request id, latency,
-  stop reason, reply, normalized and raw usage, cost, cache hit ratio, notes, and running session
-  totals
-- `summary`: token and cost totals, the saving against the baseline, and the overall cache hit
-  ratio
+- `iterations`: for each request, its kind (`turn`, or `compaction` for the summary request of
+  an idle-break run), the session id, chunk offsets and preview, request id, latency, stop reason,
+  reply, normalized and raw usage, cost, cache hit ratio, notes, and running session totals
+- `summary`: turns completed, requests sent, token and cost totals, the saving against the
+  baseline, and the overall cache hit ratio
 
 Files written before `REPLY_LIMIT` existed have `schema_version` 1, no reply limit in their name or
-environment, and count as `bounded`; the report and the graphs read both versions.
+environment, and count as `bounded`. Version 2 has no `kind` or `requests`; every entry is a turn.
+The report and the graphs read all three versions.
 
 `uv run cache-demo-report` groups runs that share a model, effort, chunk size and iteration count,
 and lists the modes in the order none, 5m, 1h, miss, bounded before unbounded. Each row shows the

@@ -432,3 +432,22 @@ def test_a_long_subtitle_wraps_to_stay_inside_the_figure():
     [subtitle] = [t.get_text() for t in figure.texts if t.get_text().startswith("word")]
     assert all(len(line) <= 140 for line in subtitle.splitlines())
     assert len(subtitle.splitlines()) > 1
+
+
+def test_idle_break_runs_are_labeled_with_their_variant_and_the_compaction_sits_between_turns(
+    tmp_path, book
+):
+    config = Config(api_key="sk-test", model=OPUS, effort="xhigh", cache_ttl="1h", iterations=2,
+                    source_path=book, data_dir=tmp_path / "data")
+    recorder = ExperimentRecorder.start(
+        config, request_settings={}, started_at=T0,
+        extra_environment={"idle_break": {"variant": "compact", "break_after": 1}})
+    for record_ in ({"iteration": 1}, {"iteration": 1, "kind": "compaction"}, {"iteration": 2}):
+        recorder.add_iteration(record_, TokenUsage(input_tokens=100),
+                               Cost(input=0.01, no_cache_baseline=0.01))
+    recorder.finish("completed")
+
+    [run], _ = load_series(tmp_path / "data")
+
+    assert run.iterations == (1, 1.5, 2)
+    assert run.settings == f"{OPUS}_xhigh_1h_compact"
