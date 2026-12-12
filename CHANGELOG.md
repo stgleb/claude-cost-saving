@@ -29,8 +29,9 @@ Update this section whenever the state below changes.
 - The idle-break question is answered (`findings.md`): in a 50-turn Opus `xhigh` 1h session that
   loses its cache after turn 25, keep cost $4.20, compact $3.08 and no break $3.34. The projection,
   fed the measured summary size, matched within 1.2%.
-- `images/` holds the graphs `cache-demo-plot` draws from `data/`, the idle-break projection
-  charts and the measured idle-break chart. Rerun `cache-demo-plot` after new paid runs, and
+- `images/` holds the graphs `cache-demo-plot` draws from `data/` and the measured idle-break
+  chart. The projection charts were removed at the owner's request; `cache-demo-idle-projection`
+  still draws one when run, so don't commit it. Rerun `cache-demo-plot` after new paid runs, and
   commit the regenerated PNGs along with the new experiment files.
 - `data/` holds 51 paid runs ($33.20 recorded). They are: the 36-run grid from 2026-12-11,
   which `findings.md` summarizes; six long comparison runs at chunk 1,470 and 12,000; three
@@ -141,6 +142,9 @@ unless asked.
 - `b89140d` `findings.md`: the setup, the full cost table and the conclusions.
 
 ### Changed
+
+- `images/` keeps only the measured idle-break chart. The two projection charts are gone, and the
+  README no longer shows one.
 
 - Experiment files move to `schema_version` 3. Each entry has a `kind` (`turn` or `compaction`).
   `summary.requests` counts every request, and `iterations_completed` counts turns. Drivers can

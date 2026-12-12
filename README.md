@@ -223,14 +223,12 @@ Compacting before lunch saves 30% against keeping the history, and it beats no l
 keep pays $0.93 for the turn after lunch, compact pays $0.18 for its summary and that turn, and
 every later turn reads about 108,000 fewer tokens.
 
-![A lunch break after turn 25 of 50, with and without compaction](images/idle_break_projection_claude-opus-5-5_xhigh_1h_chunk12000_turns50_break25.png)
-
 Options: `--turns`, `--break-after`, and the two assumptions, `--summary-tokens` (default 2,000)
 and `--thinking-tokens` (default 3,000, spent by the compaction request). The command prints the
 break-even summary size: compacting stays cheaper than keeping while the summary is shorter than
 about 40,000 tokens. Turns past the end of the baseline repeat its average growth and output, and
 the chart shades them. The chart goes to `images/` (`--out` to change that), and nothing is
-written to `data/`.
+written to `data/`. The repository keeps only the measured chart below, not the projected ones.
 
 Context size decides the saving. On the 1,470-character run (about 15,000 tokens at turn 25)
 compacting saves 6%. There the summary request and the turn after lunch cost $0.135, a little
