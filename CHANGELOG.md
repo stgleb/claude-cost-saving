@@ -24,21 +24,24 @@ Update this section whenever the state below changes.
   `cache-demo-reply-limit`, `cache-demo-idle-projection`, `cache-demo-idle-break`,
   `scripts/run_all_modes.sh`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `architecture.md` and this
   file.
-- `caching.md` (2026-12-12, branch `prompt-caching-analysis`) reads Claude's prompt caching,
-  thinking, effort and pricing docs against `data/`. Its replayed-thinking table is a projection
-  from recorded token counts; no run has sent thinking back.
+- `README.md` (rewritten 2026-12-12 on branch `prompt-caching-analysis`) is the one narrative:
+  what the 51 runs measured, Claude's prompt caching docs checked against them, and a short guide
+  to running the tool. It replaces `findings.md` and `caching.md`; `git show 739ece4:findings.md`
+  and `git show 739ece4:caching.md` keep their full tables. Its replayed-thinking figures are a
+  projection from recorded token counts; no run has sent thinking back.
 - On 2026-12-12 `idle-break-projection` (the idle-break work and schema 3) was merged into
-  `main` and pushed, together with `reply-limit-driver` under it.
-- The idle-break question is answered (`findings.md`): in a 50-turn Opus `xhigh` 1h session that
-  loses its cache after turn 25, keep cost $4.20, compact $3.08 and no break $3.34. The projection,
-  fed the measured summary size, matched within 1.2%.
+  `main` and pushed, together with `reply-limit-driver` under it. `prompt-caching-analysis` (the
+  README rewrite) followed the same day.
+- The idle-break question is answered (README, "A lunch break"): in a 50-turn Opus `xhigh` 1h
+  session that loses its cache after turn 25, keep cost $4.20, compact $3.08 and no break $3.34.
+  The projection, fed the measured summary size, matched within 1.2%.
 - `images/` holds the graphs `cache-demo-plot` draws from `data/` and the measured idle-break
   chart. The projection charts were removed at the owner's request; `cache-demo-idle-projection`
   still draws one when run, so don't commit it. Rerun `cache-demo-plot` after new paid runs, and
   commit the regenerated PNGs along with the new experiment files.
-- `data/` holds 51 paid runs ($33.20 recorded). They are: the 36-run grid from 2026-12-11,
-  which `findings.md` summarizes; six long comparison runs at chunk 1,470 and 12,000; three
-  reply-limit pairs; and the three idle-break runs from 2026-12-12. Nobody has run `5m`, effort
+- `data/` holds 51 paid runs ($33.20 recorded). They are: the 36-run grid from 2026-12-11; six
+  long comparison runs at chunk 1,470 and 12,000; three reply-limit pairs; and the three
+  idle-break runs from 2026-12-12. The README covers all four groups. Nobody has run `5m`, effort
   `low` (apart from one Haiku `miss` run) or Opus `max` `miss`.
 - The `ANTHROPIC_API_KEY` exported in the owner's shell returns `401 invalid x-api-key`, and an
   exported key wins over `.env`. Ask the owner which key to bill before a paid run. On 2026-12-12
@@ -48,13 +51,10 @@ Update this section whenever the state below changes.
 ### Waiting on the project owner
 
 **More paid runs, if the owner wants them.** Don't run any without the owner's explicit
-go-ahead, and never open `.env`. `findings.md` ends with the open questions. The README's ranking
-still waits on `5m`: `scripts/run_all_modes.sh` with the defaults (about $0.35 to $0.50) would
-measure it. Total cost should rank 5m < 1h < none < miss.
-
-**Reply-limit results.** Three `cache-demo-reply-limit` pairs sit in `data/` with their graphs,
-but `findings.md` doesn't describe them yet. The shell exports `CLAUDE_EFFORT`, which wins over
-`.env`.
+go-ahead, and never open `.env`. The README's "What to do" section ends with what the runs leave
+out. Its `5m` figures are computed, not measured: `scripts/run_all_modes.sh` with the defaults
+(about $0.35 to $0.50) would measure them. Total cost should rank 5m < 1h < none < miss. The shell
+exports `CLAUDE_EFFORT`, which wins over `.env`.
 
 ### Known issues
 
@@ -65,17 +65,12 @@ unless asked.
   rejects those with a 400, so the run fails partway. Possible fix: wrap each passage in a fixed
   label such as `Passage {n}:`, or set a minimum chunk size.
 - SIGTERM and SIGHUP (`kill`, closing the terminal) end the process before it finishes the file,
-  which then says `running` forever. The README sentence "Whatever happens, the experiment file
-  records it" claims more than the code does.
-- The README says iteration 1 carries a note in every mode; the runner adds that note only in the
-  cached modes.
+  which then says `running` forever.
 - `load_config` accepts any effort for any model, so `xhigh` on `claude-opus-4-6` or
   `claude-sonnet-4-6` fails on the first request.
 - No test sends a request through the real SDK, because `FakeMessages.create` accepts any keyword.
   A test that drives `anthropic.Anthropic` through an `httpx2.MockTransport` would catch SDK
   parameter changes and check the byte-stable prefix end to end.
-- The README never says when 1-hour caching pays off: when requests arrive more than 5 minutes
-  apart. `findings.md` says it; the README doesn't yet.
 - At effort `max`, Claude Haiku 5.5 used 13,289 of `max_tokens=16000` on one request. A longer
   reply would stop the run with `stop_reason` `max_tokens`. Raising `max_tokens` changes
   `runner.REQUEST_SETTINGS`.
@@ -151,6 +146,17 @@ unless asked.
 
 ### Changed
 
+- `README.md` is now one narrative of prompt-cache optimization, about 2,300 words: why a long
+  conversation needs a cache, what the cache stores (the prefill), Claude Code's session layout and
+  what breaks the cache, the experiment, a bigger model with a cache against a smaller one without,
+  controlling output, the lunch break, and choosing and checking the TTL. It folds in `findings.md`
+  and `caching.md`, covers two of the three model comparisons and the three reply-limit pairs for
+  the first time, and embeds the prefix diagram from Claude Code's prompt caching page and the KV
+  cache figure from NVIDIA's inference optimization post. Settings and exit codes now live in
+  `cache-demo --help`, the file format in `AGENTS.md`. This settles three known issues about README
+  text: the iteration-1 note "in every mode", the "Whatever happens" sentence, and the missing
+  advice on when 1-hour caching pays off.
+
 - `images/` keeps only the measured idle-break chart. The two projection charts are gone, and the
   README no longer shows one.
 
@@ -164,6 +170,12 @@ unless asked.
 - `d90f3c0` The README's rough cost now uses measured figures; the default `miss` run costs about
   $0.21, not $0.15. `architecture.md` says which predictions the runs confirmed. Both note that
   Claude Haiku 5.5 cache reads cost 0.1x the input price.
+
+### Removed
+
+- `findings.md` and `caching.md`, now part of the README. `git show 739ece4:findings.md` and
+  `git show 739ece4:caching.md` keep their full tables, and `uv run cache-demo-report` rebuilds
+  the comparison table from `data/`.
 
 ## [0.1.0] - 2026-12-11
 
