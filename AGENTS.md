@@ -32,6 +32,8 @@ uv run --env-file .env cache-demo                # PAID: one run (default CACHE_
 CACHE_TTL=none uv run --env-file .env cache-demo # PAID: values set in the environment win over .env
 scripts/run_all_modes.sh                         # PAID: none, 5m, 1h, miss in turn, then the report
 uv run --env-file .env cache-demo-reply-limit    # PAID: two 1h runs, bounded then unbounded replies
+uv run --env-file .env cache-demo-idle-break     # PAID: no-break, keep, compact; 50 turns each (~$10.50)
+uv run cache-demo-idle-break --compare F F F     # table + chart from saved idle-break runs; no API call
 uv run cache-demo-reply-limit --help             # what it fixes and ignores; no API call
 ```
 
@@ -40,7 +42,8 @@ error), 2 configuration error (nothing was sent), 130 interrupted.
 
 ## Rules
 
-- **Paid runs need the user's go-ahead.** Every `cache-demo` run (other than `--help`) and every
+- **Paid runs need the user's go-ahead.** Every `cache-demo`, `cache-demo-reply-limit` and
+  `cache-demo-idle-break` run (other than `--help` and `--compare`) and every
   `scripts/run_all_modes.sh` call bills the user's API key: a few cents per run, roughly
   $0.30–0.60 per sweep with the defaults. Tests, the report and the graphs are free.
 - **Never read, print or commit `.env`** or the API key. `.env` is gitignored; `.env.example` is the
@@ -102,6 +105,10 @@ src/cache_demo/
   reply_limit.py  cache-demo-reply-limit: the same run twice, bounded then unbounded, CACHE_TTL
                   forced to 1h, require_cache_hits=True, CHUNK_SIZE default 1470; side-by-side table
   report.py       cache-demo-report: groups runs and prints the comparison table (stdlib only)
+  idle_break.py   cache-demo-idle-break: three sessions (no-break, keep, compact) with the
+                  break simulated by a new session id after turn B; compact sends one summary
+                  request on the warm cache first; repeating chunks; require cache hits
+                  everywhere else; comparison + chart; --compare redraws from files
   idle_projection.py  cache-demo-idle-projection: re-prices a completed 5m/1h run (default the
                   Opus xhigh 1h chunk-12000 file) as no-break, keep (cache expires after turn B)
                   and compact (summary request on the warm cache before the break); table,

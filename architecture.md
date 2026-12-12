@@ -50,6 +50,7 @@ report.main:  data/*.json  ->  one comparison table per group of settings
 | `cli.py` | wires the real dependencies, prints progress, maps outcomes to exit codes | reads the environment; prints |
 | `reply_limit.py` | runs the bounded and unbounded variants under a 1h cache and compares them | reads the environment; prints |
 | `report.py` | the comparison table over saved experiments, standard library only | reads `data/` |
+| `idle_break.py` | runs no-break, keep and compact sessions with a simulated idle break, then compares them | reads the environment; calls the client; writes `data/` and a PNG; prints |
 | `idle_projection.py` | re-prices one saved cached run as a session with an idle break: no-break, keep, compact | reads one file; writes a PNG to `images/` |
 | `plot.py` | running-cost graphs over saved experiments, one per effort and one with every run | reads `data/`; writes `images/` |
 
@@ -293,6 +294,36 @@ run in `data/` matched.
   shrinks the relative saving. Output, which compaction doesn't touch, is larger there too. A
   paid version would draw a new session id at the break, the way `miss` does, to bill an expiry
   without waiting for one.
+
+### The idle-break driver
+
+`cache-demo-idle-break` measures what the projection computes. It runs its own loop rather than
+`run_experiment`, because the compact variant sends a request that isn't a turn and swaps the
+history in the middle of the session. It reuses `build_request`, the history helpers, the
+recorder and the runner's stop policy.
+
+- **A simulated expiry.** Waiting an hour per run would cost time, not accuracy. After turn B the
+  driver draws a new session id, the same way `miss` does for every request, so turn B+1 can read
+  nothing cached before the break. An unexpired cache would not change the bill, so the run
+  measures exactly what an expiry costs.
+- **Compaction on the warm cache.** The summary request is the session's request B+1 with a user
+  message asking for a summary in place of the next passage. It reads everything turn B cached
+  and writes only its own few tokens. Its reply, after a fixed preamble, becomes the history:
+  one user message, followed by the next passage as a second user message, which the API merges
+  into one turn. The cache marker stays on the newest user block, so later turns stay
+  byte-stable.
+- **Planned and unplanned misses.** The turn after the break must read nothing and write its
+  prompt. Every other request, the summary request included, must read everything the request
+  before it read or wrote. Anything else stops the run and skips the rest, so a paid run never
+  goes on measuring the wrong thing. A summary cut off by `max_tokens` stops it too.
+- **Schema 3.** The summary request is saved as an entry of kind `compaction` with the turn it
+  follows, so the files tell turns and requests apart and the graphs place it halfway between
+  turns. The `idle_break` block records the variant, the break turn and the exact texts sent.
+- **The book repeats.** Fifty 12,000-character chunks need the book about four times;
+  `iter_chunks(..., repeat=True)` starts it again, so every turn adds the same amount.
+- **Comparison and chart.** `projection_from_document` turns a saved run into the same
+  `Projection` the projection command uses, so the measured table and chart come from the same
+  code as the projected ones.
 
 ## What the numbers should show
 

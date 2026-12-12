@@ -45,6 +45,7 @@ uv run --env-file .env cache-demo-reply-limit      # bounded vs unbounded replie
 uv run cache-demo-report                           # compare every experiment in data/
 uv run cache-demo-plot                             # draw them as graphs in images/
 uv run cache-demo-idle-projection                  # free: a lunch break mid-session, compacted or not
+uv run --env-file .env cache-demo-idle-break       # the same break measured: three 50-turn runs (~$10.50)
 uv run cache-demo --help                           # every setting; makes no API call
 ```
 
@@ -244,6 +245,29 @@ What the projection leaves out:
 - Claude Code turns produce more output than these one-sentence replies. Compaction doesn't change
   output, so that lowers the percentage saved, not the dollars.
 - The summary and thinking sizes are assumptions; only a paid run measures them.
+
+### Measuring it: `cache-demo-idle-break`
+
+`uv run --env-file .env cache-demo-idle-break` runs the three variants for real, one after the
+other, with the same settings. The defaults are Opus 5.5 (`CLAUDE_MODEL`), the effort in
+`CLAUDE_EFFORT`, a 1-hour cache, 12,000-character chunks, 50 turns and a break after turn 25
+(`BREAK_AFTER`). The book starts again when the session outlasts it. Those are three paid runs:
+expect about $10–11 at effort `xhigh`.
+
+- The break is simulated, not waited for. From turn B+1 on, the session id on the first line of
+  the system prompt changes, so nothing cached before the break can be read. The bill is the one
+  an expired cache produces.
+- In compact, one extra request goes out after turn B, with the session's system prompt and
+  history and a user message asking for a summary of at most 1,500 words. It reads the warm cache.
+  Its reply, after a one-line preamble, becomes the only message of the history from turn B+1 on.
+  Thinking blocks are never replayed.
+- Every other request must read everything cached before it. An unplanned miss stops the run and
+  skips the rest, and so does a summary cut off by `max_tokens`.
+
+Each run is saved to `data/` with `idle-<variant>-b<B>` in its name. The command ends with the
+comparison table, the measured summary request (cached tokens read, output and thinking tokens,
+summary words) and a chart in `images/idle_break_measured_*.png`. To redraw both from saved runs
+for free, run `uv run cache-demo-idle-break --compare FILE FILE FILE`.
 
 ## Rough cost
 
