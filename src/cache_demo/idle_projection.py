@@ -1,0 +1,274 @@
+"""What an idle break costs a long cached session, with and without compacting first.
+
+A projection, not a run: it takes the measured token usage of one completed cached run
+from data/ and re-prices it under three variants of the same session.
+
+- no-break: the session as measured, extended to the requested length.
+- keep:     the cache expires after turn B (lunch), so turn B+1 reads nothing and writes its
+            whole prompt again.
+- compact:  right before the break, while the cache is still warm, one extra request reads
+            the cached history and returns a summary. Turn B+1 then writes only the first
+            prompt plus the summary, and every later turn reads a much shorter prefix.
+
+Every cost comes from pricing.compute_cost. No API calls.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+from cache_demo.pricing import PRICING, Cost, TokenUsage, compute_cost
+from cache_demo.report import READABLE_SCHEMAS
+
+VARIANTS = ("no-break", "keep", "compact")
+CACHED_TTLS = ("5m", "1h")
+# The compaction request's new tokens: turn B's one-sentence reply (about 40 tokens) and the
+# instruction asking for a summary.
+COMPACTION_PROMPT_TOKENS = 150
+_USAGE_FIELDS = ("input_tokens", "cache_write_5m_tokens", "cache_write_1h_tokens",
+                 "cache_read_tokens", "output_tokens")
+
+
+class BaselineError(ValueError):
+    """The file can't serve as a baseline; the message says why."""
+
+
+@dataclass(frozen=True)
+class Baseline:
+    path: Path
+    model: str
+    effort: str
+    cache_ttl: str
+    chunk_size: int
+    reply_limit: str
+    turns: tuple[TokenUsage, ...]  # measured usage of each request, turn 1 first
+
+
+@dataclass(frozen=True)
+class Assumptions:
+    turns: int = 50
+    break_after: int = 25  # the cache expires after this turn
+    summary_tokens: int = 2000  # length of the compaction summary
+    thinking_tokens: int = 3000  # thinking tokens the compaction request spends
+
+
+@dataclass(frozen=True)
+class Request:
+    kind: str  # "turn" or "compaction"
+    turn: int  # the session turn; a compaction request carries the turn it follows
+    usage: TokenUsage
+    cost: Cost
+    extrapolated: bool = False  # past the end of the baseline
+
+
+@dataclass(frozen=True)
+class Projection:
+    variant: str
+    break_after: int
+    requests: tuple[Request, ...]
+
+    @property
+    def cost(self) -> Cost:
+        return sum((r.cost for r in self.requests), Cost())
+
+    def segments(self) -> tuple[Cost, Cost, Cost]:
+        """Cost before the break (turns 1..B), at the break (any compaction request plus
+        turn B+1) and after it."""
+        before, at_break, after = Cost(), Cost(), Cost()
+        for request in self.requests:
+            if request.kind == "turn" and request.turn <= self.break_after:
+                before += request.cost
+            elif request.kind == "compaction" or request.turn == self.break_after + 1:
+                at_break += request.cost
+            else:
+                after += request.cost
+        return before, at_break, after
+
+
+def load_baseline(path: Path) -> Baseline:
+    """A completed 5m or 1h run whose cache chain never breaks."""
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+        if doc.get("schema_version") not in READABLE_SCHEMAS:
+            raise ValueError(f"schema_version {doc.get('schema_version')!r}")
+        env = doc["environment"]
+        usages = tuple(
+            TokenUsage(**{name: int(entry["usage"][name]) for name in _USAGE_FIELDS})
+            for entry in doc["iterations"]
+        )
+        baseline = Baseline(
+            path=Path(path),
+            model=env["model"],
+            effort=env["effort"],
+            cache_ttl=env["cache_ttl"],
+            chunk_size=int(env["chunk_size"]),
+            reply_limit=env.get("reply_limit", "bounded"),
+            turns=usages,
+        )
+        status = doc["status"]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        raise BaselineError(f"{path} is not a readable experiment file ({error!r})") from None
+
+    if status != "completed":
+        raise BaselineError(f"{path.name}: the run is {status!r}, not completed")
+    if baseline.cache_ttl not in CACHED_TTLS:
+        raise BaselineError(
+            f"{path.name}: cache_ttl {baseline.cache_ttl!r}; the baseline must be a 5m or 1h run"
+        )
+    if baseline.model not in PRICING:
+        raise BaselineError(f"{path.name}: no price row for {baseline.model!r}")
+    if len(usages) < 2:
+        raise BaselineError(f"{path.name}: the baseline needs at least 2 turns")
+    for number in range(2, len(usages) + 1):
+        previous, usage = usages[number - 2], usages[number - 1]
+        expected = previous.cache_read_tokens + previous.cache_write_tokens
+        if usage.cache_read_tokens != expected:
+            raise BaselineError(
+                f"{path.name}: cache miss at turn {number} (read {usage.cache_read_tokens:,} "
+                f"of {expected:,}); the baseline must hit the cache on every turn"
+            )
+    return baseline
+
+
+def project(baseline: Baseline, assumptions: Assumptions) -> dict[str, Projection]:
+    """Variant name -> its projection, in VARIANTS order."""
+    if not 1 <= assumptions.break_after < assumptions.turns:
+        raise ValueError(
+            f"the break must come after one of turns 1 to {assumptions.turns - 1}, "
+            f"not after turn {assumptions.break_after}"
+        )
+    session = _extend(baseline, assumptions.turns)
+    return {
+        "no-break": _no_break(baseline, session, assumptions),
+        "keep": _keep(baseline, session, assumptions),
+        "compact": _compact(baseline, session, assumptions),
+    }
+
+
+def break_even_summary_tokens(baseline: Baseline, assumptions: Assumptions) -> int | None:
+    """The longest summary for which compacting costs no more than keeping the history, or
+    None when compacting costs more even with an empty summary."""
+
+    def pays(summary: int) -> bool:
+        options = Assumptions(assumptions.turns, assumptions.break_after, summary,
+                              assumptions.thinking_tokens)
+        variants = project(baseline, options)
+        return variants["compact"].cost.total <= variants["keep"].cost.total
+
+    if not pays(0):
+        return None
+    low, high = 0, 1
+    while pays(high):  # every summary token costs more, so this ends
+        low, high = high, high * 2
+    while high - low > 1:
+        middle = (low + high) // 2
+        low, high = (middle, high) if pays(middle) else (low, middle)
+    return low
+
+
+def _extend(baseline: Baseline, turns: int) -> list[tuple[TokenUsage, bool]]:
+    """The baseline's turns up to `turns`; later turns repeat its average growth and output,
+    each reading what the turn before it read and wrote."""
+    measured = baseline.turns
+    session = [(usage, False) for usage in measured[:turns]]
+    growth = round(sum(u.cache_write_tokens for u in measured[1:]) / (len(measured) - 1))
+    output = round(sum(u.output_tokens for u in measured) / len(measured))
+    while len(session) < turns:
+        previous = session[-1][0]
+        usage = _usage(
+            baseline.cache_ttl,
+            uncached=measured[-1].input_tokens,
+            read=previous.cache_read_tokens + previous.cache_write_tokens,
+            written=growth,
+            output=output,
+        )
+        session.append((usage, True))
+    return session
+
+
+def _no_break(
+    baseline: Baseline, session: Sequence[tuple[TokenUsage, bool]], assumptions: Assumptions
+) -> Projection:
+    requests = [_request(baseline, "turn", n, u, x) for n, (u, x) in enumerate(session, 1)]
+    return Projection("no-break", assumptions.break_after, tuple(requests))
+
+
+def _keep(
+    baseline: Baseline, session: Sequence[tuple[TokenUsage, bool]], assumptions: Assumptions
+) -> Projection:
+    """The cache is gone after the break: turn B+1 writes everything it would have read."""
+    requests = []
+    for number, (usage, extrapolated) in enumerate(session, 1):
+        if number == assumptions.break_after + 1:
+            usage = _usage(
+                baseline.cache_ttl,
+                uncached=usage.input_tokens,
+                read=0,
+                written=usage.cache_read_tokens + usage.cache_write_tokens,
+                output=usage.output_tokens,
+            )
+        requests.append(_request(baseline, "turn", number, usage, extrapolated))
+    return Projection("keep", assumptions.break_after, tuple(requests))
+
+
+def _compact(
+    baseline: Baseline, session: Sequence[tuple[TokenUsage, bool]], assumptions: Assumptions
+) -> Projection:
+    """A summary request on the warm cache before the break; afterwards the conversation is
+    the first prompt plus the summary, and grows as measured from there."""
+    ttl, cut = baseline.cache_ttl, assumptions.break_after
+    requests = [
+        _request(baseline, "turn", n, u, x) for n, (u, x) in enumerate(session[:cut], 1)
+    ]
+    last = session[cut - 1][0]
+    compaction = _usage(
+        ttl,
+        uncached=last.input_tokens,
+        read=last.cache_read_tokens + last.cache_write_tokens,
+        written=COMPACTION_PROMPT_TOKENS,
+        output=assumptions.summary_tokens + assumptions.thinking_tokens,
+    )
+    requests.append(_request(baseline, "compaction", cut, compaction, session[cut - 1][1]))
+
+    first = session[0][0]
+    previous: TokenUsage | None = None
+    for number, (usage, extrapolated) in enumerate(session[cut:], cut + 1):
+        if previous is None:  # turn B+1: the expired cache is written again, much shorter
+            usage = _usage(
+                ttl,
+                uncached=usage.input_tokens,
+                read=0,
+                written=first.cache_read_tokens + first.cache_write_tokens
+                + assumptions.summary_tokens,
+                output=usage.output_tokens,
+            )
+        else:
+            usage = _usage(
+                ttl,
+                uncached=usage.input_tokens,
+                read=previous.cache_read_tokens + previous.cache_write_tokens,
+                written=usage.cache_write_tokens,
+                output=usage.output_tokens,
+            )
+        requests.append(_request(baseline, "turn", number, usage, extrapolated))
+        previous = usage
+    return Projection("compact", cut, tuple(requests))
+
+
+def _usage(ttl: str, *, uncached: int, read: int, written: int, output: int) -> TokenUsage:
+    return TokenUsage(
+        input_tokens=uncached,
+        cache_write_5m_tokens=written if ttl == "5m" else 0,
+        cache_write_1h_tokens=written if ttl == "1h" else 0,
+        cache_read_tokens=read,
+        output_tokens=output,
+    )
+
+
+def _request(
+    baseline: Baseline, kind: str, turn: int, usage: TokenUsage, extrapolated: bool
+) -> Request:
+    return Request(kind, turn, usage, compute_cost(PRICING[baseline.model], usage), extrapolated)
