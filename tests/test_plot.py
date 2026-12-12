@@ -416,6 +416,7 @@ def test_each_variant_has_its_own_color_and_the_reference_is_dashed():
     lines = lines_by_label(idle_figure().axes[0])
 
     assert {name: line.get_color() for name, line in lines.items()} == IDLE_BREAK_COLORS
+    assert IDLE_BREAK_COLORS == {"no-break": "#257de0", "keep": "#ec4647", "compact": "#008a17"}
     assert lines["no-break"].get_linestyle() == "--"
     assert lines["keep"].get_linestyle() == lines["compact"].get_linestyle() == "-"
 

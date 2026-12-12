@@ -284,9 +284,10 @@ run in `data/` matched.
   no more than keep, which shows how much the conclusion depends on the assumed summary size.
 - **The chart lives in `plot.py`.** `build_idle_break_figure` takes the projections duck-typed and
   imports `idle_projection` only for type checking, so the two modules don't import each other.
-  The three variants use slots 1–3 of the reference palette (validated all-pairs). Every line is
-  also named at its end, because orange and aqua sit under 3:1 contrast on white. The no-break
-  reference is dashed and drawn on top, so it stays visible where keep costs the same per request.
+  The three variants are blue (no-break), red (keep) and green (compact), as the project owner
+  asked; the validator passes them all-pairs, with red and green in the color-vision-deficiency
+  floor band. So every line is also named at its end, and the no-break reference is dashed and
+  drawn on top, where it stays visible while keep costs the same per request.
 - **What it leaves out.** The system prompt here is under 100 tokens. In Claude Code the system
   prompt and tool definitions survive compaction and are written again after any expiry, which
   shrinks the relative saving. Output, which compaction doesn't touch, is larger there too. A

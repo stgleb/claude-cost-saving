@@ -53,11 +53,12 @@ MODE_LINESTYLES = {"none": "-", "5m": "-.", "1h": "--", "miss": ":"}
 # normal-vision separation (ΔE 34) and 3:1 contrast.
 REPLY_LIMIT_COLORS = {"bounded": "#257de0", "unbounded": "#ec4647"}
 COLOR_BY = ("model", "reply-limit")
-# The idle-break chart: slots 1-3 of the same palette, in variant order. They pass its
-# all-pairs checks (worst color-vision-deficiency ΔE 12.6, normal vision ΔE 28.1); orange and
-# aqua sit under 3:1 contrast on white, so every line is also named at its end. The no-break
-# reference is dashed as well, so it never rests on color alone.
-IDLE_BREAK_COLORS = {"no-break": "#257de0", "keep": "#f47230", "compact": "#00b894"}
+# The idle-break charts: blue, red and green, as the project owner asked; slots 1, 8 and 6
+# of the same palette. They pass its all-pairs checks on white (normal vision ΔE 29.2, 3:1
+# contrast), but red and green sit in the color-vision-deficiency floor band (protan ΔE 8.3,
+# tritan 7.4), which is legal only with secondary encoding: every line is named at its end,
+# and the no-break reference is dashed.
+IDLE_BREAK_COLORS = {"no-break": "#257de0", "keep": "#ec4647", "compact": "#008a17"}
 IDLE_BREAK_LINESTYLES = {"no-break": "--", "keep": "-", "compact": "-"}
 # no-break on top: after the break keep costs the same per request, and the dashes over
 # orange show that the two coincide instead of hiding the reference.
