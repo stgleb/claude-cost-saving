@@ -15,21 +15,54 @@ Every cost comes from pricing.compute_cost. No API calls.
 
 from __future__ import annotations
 
+import argparse
 import json
+import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from cache_demo.pricing import PRICING, Cost, TokenUsage, compute_cost
-from cache_demo.report import READABLE_SCHEMAS
+from cache_demo.report import READABLE_SCHEMAS, format_table
 
 VARIANTS = ("no-break", "keep", "compact")
 CACHED_TTLS = ("5m", "1h")
 # The compaction request's new tokens: turn B's one-sentence reply (about 40 tokens) and the
 # instruction asking for a summary.
 COMPACTION_PROMPT_TOKENS = 150
+PROG = "cache-demo-idle-projection"
+EXIT_USAGE_ERROR = 2
+# Opus 5.5, effort xhigh, 1h cache, 12,000-character chunks, 45 turns: about 4.4K tokens added
+# per turn and 110K in the prompt by turn 25, close to a long Claude Code session.
+DEFAULT_BASELINE = Path(
+    "data/20261211T220056Z_claude-opus-5-5_xhigh_1h_chunk12000_iter45_afe79b.json"
+)
+HEADERS = ("variant", "requests", "prompt", "read", "write", "output", "before $", "break $",
+           "after $", "total $", "vs no-break")
 _USAGE_FIELDS = ("input_tokens", "cache_write_5m_tokens", "cache_write_1h_tokens",
                  "cache_read_tokens", "output_tokens")
+
+EPILOG = f"""\
+variants (one session, the cache expiring after turn B = --break-after):
+  no-break  the baseline run as measured, extended to --turns; the cache never expires
+  keep      the cache expires after turn B (lunch) and the history is kept: turn B+1 reads
+            nothing and writes its whole prompt again
+  compact   right before the break, one extra request reads the warm cache and returns a
+            summary of --summary-tokens; turn B+1 writes the first prompt plus the summary,
+            and every later turn reads that shorter prefix and grows as measured
+
+The baseline must be a completed 5m or 1h run from data/ whose cache never missed (default:
+{DEFAULT_BASELINE.name}). Turns past its end repeat its average growth and output. Writes are
+priced at the baseline's TTL. --summary-tokens and --thinking-tokens are assumptions; only a
+paid run can measure them.
+
+columns: requests (compact adds the compaction request); prompt = read + write + uncached;
+  before $ = turns 1..B; break $ = turn B+1, plus the compaction request in compact;
+  after $ = the turns after that; vs no-break = total relative to no-break
+
+This is a projection from recorded token counts: no API calls, no key needed, free.
+exit codes: 0 done, 2 bad arguments or unusable baseline
+"""
 
 
 class BaselineError(ValueError):
@@ -86,6 +119,112 @@ class Projection:
             else:
                 after += request.cost
         return before, at_break, after
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog=PROG,
+        description=(
+            "Project what an idle break (lunch) costs a long cached session: keep the history "
+            "and let the cache expire, or compact it first. Re-prices a measured run from data/."
+        ),
+        epilog=EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    defaults = Assumptions()
+    parser.add_argument("baseline", nargs="?", default=DEFAULT_BASELINE, type=Path,
+                        help="completed 5m or 1h experiment file (default: the afe79b run)")
+    parser.add_argument("--turns", type=_count(1), default=defaults.turns,
+                        help=f"turns in the session (default: {defaults.turns})")
+    parser.add_argument("--break-after", type=_count(0), default=defaults.break_after,
+                        help=f"the cache expires after this turn (default: {defaults.break_after})")
+    parser.add_argument("--summary-tokens", type=_count(0), default=defaults.summary_tokens,
+                        help=f"assumed summary length (default: {defaults.summary_tokens:,})")
+    parser.add_argument("--thinking-tokens", type=_count(0), default=defaults.thinking_tokens,
+                        help="assumed thinking tokens of the compaction request "
+                             f"(default: {defaults.thinking_tokens:,})")
+    args = parser.parse_args(argv)
+    assumptions = Assumptions(args.turns, args.break_after, args.summary_tokens,
+                              args.thinking_tokens)
+
+    try:
+        baseline = load_baseline(args.baseline)
+        projections = project(baseline, assumptions)
+    except ValueError as error:  # BaselineError, or a break outside the session
+        print(f"{PROG}: {error}", file=sys.stderr)
+        return EXIT_USAGE_ERROR
+    print(format_projection(baseline, assumptions, projections,
+                            break_even_summary_tokens(baseline, assumptions)))
+    return 0
+
+
+def format_projection(
+    baseline: Baseline,
+    assumptions: Assumptions,
+    projections: dict[str, Projection],
+    break_even: int | None,
+) -> str:
+    """Header with the settings and assumptions, one row per variant, then the conclusions."""
+    measured = len(baseline.turns)
+    extended = (f"; turns {measured + 1}-{assumptions.turns} extrapolated"
+                if assumptions.turns > measured else "")
+    header = [
+        f"idle-break projection (no API calls): {baseline.model} | effort {baseline.effort}"
+        f" | cache {baseline.cache_ttl} | reply {baseline.reply_limit}"
+        f" | chunk {baseline.chunk_size:,} chars",
+        f"  baseline {baseline.path} ({measured} measured turns{extended})",
+        f"  {assumptions.turns} turns; the cache expires after turn {assumptions.break_after}"
+        " (lunch)",
+        f"  assumed for compact: summary {assumptions.summary_tokens:,} tokens, compaction "
+        f"thinking {assumptions.thinking_tokens:,} tokens",
+    ]
+    reference = projections["no-break"].cost.total
+    table = format_table(
+        [HEADERS, *(_row(p, reference) for p in projections.values())], left_aligned=1
+    )
+    no_break, keep, compact = (projections[v].cost.total for v in VARIANTS)
+    conclusions = [
+        f"lunch without compacting costs ${keep - no_break:.4f} more than no break"
+        f" ({(keep - no_break) / no_break:+.0%})",
+        f"compacting before lunch saves ${keep - compact:.4f} ({(keep - compact) / keep:.0%})"
+        " against keeping the history",
+        (f"compacting pays while the summary stays under {break_even:,} tokens"
+         if break_even is not None else
+         "compacting never pays here, even with an empty summary"),
+    ]
+    return "\n".join([*header, "", *table, "", *conclusions])
+
+
+def _row(projection: Projection, reference: float) -> tuple[str, ...]:
+    usage = sum((r.usage for r in projection.requests), TokenUsage())
+    before, at_break, after = projection.segments()
+    total = projection.cost.total
+    return (
+        projection.variant,
+        str(len(projection.requests)),
+        f"{usage.prompt_tokens:,}",
+        f"{usage.cache_read_tokens:,}",
+        f"{usage.cache_write_tokens:,}",
+        f"{usage.output_tokens:,}",
+        f"{before.total:.4f}",
+        f"{at_break.total:.4f}",
+        f"{after.total:.4f}",
+        f"{total:.4f}",
+        f"{total / reference:.2f}x" if reference else "-",
+    )
+
+
+def _count(minimum: int):
+    def parse(raw: str) -> int:
+        try:
+            value = int(raw)
+        except ValueError:
+            value = minimum - 1
+        if value < minimum:
+            raise argparse.ArgumentTypeError(f"must be a whole number >= {minimum}: {raw!r}")
+        return value
+
+    return parse
 
 
 def load_baseline(path: Path) -> Baseline:

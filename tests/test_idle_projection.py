@@ -1,14 +1,17 @@
 import json
+from importlib.metadata import entry_points
 
 import pytest
 
 from cache_demo.config import Config
 from cache_demo.idle_projection import (
     COMPACTION_PROMPT_TOKENS,
+    VARIANTS,
     Assumptions,
     BaselineError,
     break_even_summary_tokens,
     load_baseline,
+    main,
     project,
 )
 from cache_demo.pricing import PRICING, Cost, TokenUsage, compute_cost
@@ -228,3 +231,103 @@ def test_no_break_even_when_compaction_never_pays(tmp_path, book):
 
     assert break_even_summary_tokens(
         baseline, Assumptions(turns=4, break_after=2, thinking_tokens=100_000)) is None
+
+
+# The command
+
+def rows(out):
+    """Table rows by variant name, split into cells."""
+    return {line.split()[0]: line.split() for line in out.splitlines()
+            if line.split() and line.split()[0] in ("no-break", "keep", "compact")}
+
+
+def test_the_command_is_installed():
+    [command] = [ep for ep in entry_points(group="console_scripts")
+                 if ep.name == "cache-demo-idle-projection"]
+
+    assert command.value == "cache_demo.idle_projection:main"
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_explains_the_variants_and_that_it_is_free(capsys, flag):
+    with pytest.raises(SystemExit) as exit_info:
+        main([flag])
+
+    assert exit_info.value.code == 0
+    out = capsys.readouterr().out
+    for text in ("no-break", "keep", "compact", "no API calls", "--summary-tokens",
+                 "--thinking-tokens", "--break-after", "--turns", "afe79b"):
+        assert text in out
+
+
+def test_the_table_shows_each_variant_and_its_total(tmp_path, book, capsys):
+    path = baseline_file(tmp_path, book, chain(6))
+
+    assert main([str(path), "--turns", "6", "--break-after", "3"]) == 0
+
+    out = capsys.readouterr().out
+    expected = project(load_baseline(path), Assumptions(turns=6, break_after=3))
+    table = rows(out)
+    assert list(table) == ["no-break", "keep", "compact"]
+    for variant, projection in expected.items():
+        assert table[variant][1] == str(len(projection.requests))
+        assert f"{projection.cost.total:.4f}" in table[variant]
+    assert table["no-break"][-1] == "1.00x"
+
+
+def test_the_summary_lines_give_the_lunch_cost_the_saving_and_the_break_even(
+    tmp_path, book, capsys
+):
+    path = baseline_file(tmp_path, book, chain(10, first=1000, growth=2000))
+    assumptions = Assumptions(turns=10, break_after=5, summary_tokens=200, thinking_tokens=500)
+
+    main([str(path), "--turns", "10", "--break-after", "5", "--summary-tokens", "200",
+          "--thinking-tokens", "500"])
+
+    out = capsys.readouterr().out
+    baseline = load_baseline(path)
+    variants = project(baseline, assumptions)
+    no_break, keep, compact = (variants[v].cost.total for v in VARIANTS)
+    assert f"${keep - no_break:.4f} more than no break" in out
+    assert f"saves ${keep - compact:.4f} ({(keep - compact) / keep:.0%})" in out
+    assert f"{break_even_summary_tokens(baseline, assumptions):,} tokens" in out
+
+
+def test_the_header_states_the_assumptions_and_the_extrapolated_turns(tmp_path, book, capsys):
+    path = baseline_file(tmp_path, book, chain(4))
+
+    main([str(path), "--turns", "7", "--break-after", "2", "--summary-tokens", "1234",
+          "--thinking-tokens", "5678"])
+
+    out = capsys.readouterr().out
+    assert "4 measured turns; turns 5-7 extrapolated" in out
+    assert "summary 1,234 tokens" in out
+    assert "thinking 5,678 tokens" in out
+    assert "expires after turn 2" in out
+
+
+def test_a_bad_baseline_exits_2_with_the_reason(tmp_path, book, capsys):
+    path = baseline_file(tmp_path, book, chain(3), cache_ttl="none")
+
+    assert main([str(path)]) == 2
+
+    assert "5m or 1h" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("args", [["--turns", "6", "--break-after", "6"],
+                                  ["--turns", "6", "--break-after", "0"]])
+def test_a_break_outside_the_session_exits_2(tmp_path, book, capsys, args):
+    path = baseline_file(tmp_path, book, chain(6))
+
+    assert main([str(path), *args]) == 2
+
+    assert "break" in capsys.readouterr().err
+
+
+def test_a_negative_summary_is_a_usage_error(tmp_path, book):
+    path = baseline_file(tmp_path, book, chain(6))
+
+    with pytest.raises(SystemExit) as exit_info:
+        main([str(path), "--summary-tokens", "-1"])
+
+    assert exit_info.value.code == 2
