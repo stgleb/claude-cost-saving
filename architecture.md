@@ -52,7 +52,12 @@ report.main:  data/*.json  ->  one comparison table per group of settings
 | `report.py` | the comparison table over saved experiments, standard library only | reads `data/` |
 | `idle_break.py` | runs no-break, keep and compact sessions with a simulated idle break, then compares them | reads the environment; calls the client; writes `data/` and a PNG; prints |
 | `idle_projection.py` | re-prices one saved cached run as a session with an idle break: no-break, keep, compact | reads one file; writes a PNG to `images/` |
-| `plot.py` | running-cost graphs over saved experiments, one per effort and one with every run | reads `data/`; writes `images/` |
+| `idle_chart.py` | the idle-break chart that `idle_projection` and `idle_break` save | writes a PNG |
+
+The running-cost graphs (one per effort and one with every run) are drawn by
+`.claude/skills/plotting-experiment-costs/scripts/plot_costs.py`, a standalone uv script outside the
+package: it reads `data/` and writes `images/`. It copies the few constants it needs, and
+`tests/test_plot_costs.py` checks the copies against the package.
 
 The modules that decide what to send and what it costs (`config`, `chunks`, `pricing`,
 `cache_modes`) hold no client and make no network calls. The runner receives the client, the clock
@@ -209,7 +214,7 @@ same reply limit, and only for runs that completed as many iterations: a partial
 
 ### The graphs
 
-`cache-demo-plot` draws each run's running cost (`session_totals.cost_usd.total` after every
+`plot_costs.py` (the `plotting-experiment-costs` skill) draws each run's running cost (`session_totals.cost_usd.total` after every
 iteration) as one line, one PNG per effort level plus one with every run. It reads the files
 the same way the report does and skips unrelated JSON with a warning. It also skips files with
 no iterations.
@@ -283,7 +288,7 @@ run in `data/` matched.
 - **One cost formula.** Every request goes through `pricing.compute_cost`, with writes at the
   baseline's TTL. `break_even_summary_tokens` searches for the longest summary that still costs
   no more than keep, which shows how much the conclusion depends on the assumed summary size.
-- **The chart lives in `plot.py`.** `build_idle_break_figure` takes the projections duck-typed and
+- **The chart lives in `idle_chart.py`.** `build_idle_break_figure` takes the projections duck-typed and
   imports `idle_projection` only for type checking, so the two modules don't import each other.
   The three variants are blue (no-break), red (keep) and green (compact), as the project owner
   asked; the validator passes them all-pairs, with red and green in the color-vision-deficiency

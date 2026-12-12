@@ -11,7 +11,7 @@ Update this section whenever the state below changes.
 ### Resuming
 
 1. Read `CLAUDE.md`, which imports `AGENTS.md`.
-2. Run `uv sync` and `uv run pytest`; expect 247 passed, offline, in about 5 seconds.
+2. Run `uv sync` and `uv run pytest`; expect 248 passed, offline, in about 5 seconds.
 3. Check `git log --oneline` and `git status` against the state below.
 4. Read "Waiting on the project owner" before doing anything that costs money or leaves this
    machine.
@@ -20,7 +20,7 @@ Update this section whenever the state below changes.
 
 - Version 0.1.0 on `main`, pushed to `origin` (GitHub) on 2026-12-11. `main` tracks
   `origin/main`.
-- Every planned piece exists: the `cache-demo` command, `cache-demo-report`, `cache-demo-plot`,
+- Every planned piece exists: the `cache-demo` command, `cache-demo-report`, the plotting script,
   `cache-demo-reply-limit`, `cache-demo-idle-projection`, `cache-demo-idle-break`,
   `scripts/run_all_modes.sh`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `architecture.md` and this
   file.
@@ -35,9 +35,9 @@ Update this section whenever the state below changes.
 - The idle-break question is answered (README, "A lunch break"): in a 50-turn Opus `xhigh` 1h
   session that loses its cache after turn 25, keep cost $4.20, compact $3.08 and no break $3.34.
   The projection, fed the measured summary size, matched within 1.2%.
-- `images/` holds the graphs `cache-demo-plot` draws from `data/` and the measured idle-break
+- `images/` holds the graphs `plot_costs.py` (the `plotting-experiment-costs` skill) draws from `data/` and the measured idle-break
   chart. The projection charts were removed at the owner's request; `cache-demo-idle-projection`
-  still draws one when run, so don't commit it. Rerun `cache-demo-plot` after new paid runs, and
+  still draws one when run, so don't commit it. Rerun `plot_costs.py` after new paid runs, and
   commit the regenerated PNGs along with the new experiment files.
 - `data/` holds 51 paid runs ($33.20 recorded). They are: the 36-run grid from 2026-12-11; six
   long comparison runs at chunk 1,470 and 12,000; three reply-limit pairs; and the three
@@ -87,6 +87,15 @@ unless asked.
   experiment file changes.
 
 ## [Unreleased]
+
+### Changed
+
+- `cache-demo-plot` is gone: its code moved to
+  `.claude/skills/plotting-experiment-costs/scripts/plot_costs.py`, a standalone uv script (run it
+  with `uv run` from the repository root), and `SKILL.md` next to it holds the chart style guide.
+  The graphs it draws are byte-identical. The idle-break chart moved from `plot.py` to
+  `src/cache_demo/idle_chart.py`. Known issue: `cumulative_cost_all.png` has more runs than its
+  one-column legend can show, so entries at the top and bottom are clipped.
 
 ### Added
 

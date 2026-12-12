@@ -246,7 +246,7 @@ uv run --env-file .env cache-demo-reply-limit     # bounded vs unbounded replies
 uv run --env-file .env cache-demo-idle-break      # the lunch break: three runs, ~$10.50
 uv run cache-demo-idle-projection                 # free: the lunch break, priced from a saved run
 uv run cache-demo-report                          # free: compare every run in data/
-uv run cache-demo-plot                            # free: redraw the charts in images/
+uv run .claude/skills/plotting-experiment-costs/scripts/plot_costs.py  # free: redraw images/
 uv run cache-demo --help                          # every setting and exit code
 ```
 
@@ -267,7 +267,7 @@ $0.10–0.13 with `none`, $0.19–0.21 with `miss`, and $0.35–0.50 for a full 
 
 Each run writes `data/<UTC time>_<model>_<effort>_<ttl>_<reply limit>_chunk<N>_iter<N>_<run id>.json`
 and rewrites it after every iteration, so an interrupted run still leaves valid JSON; `AGENTS.md`
-lists its fields. `cache-demo-plot` also draws efforts [`low`](images/cumulative_cost_low.png),
+lists its fields. The plotting script also draws efforts [`low`](images/cumulative_cost_low.png),
 [`medium`](images/cumulative_cost_medium.png) and [`xhigh`](images/cumulative_cost_xhigh.png), and
 [every run at once](images/cumulative_cost_all.png).
 

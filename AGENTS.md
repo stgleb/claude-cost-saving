@@ -11,7 +11,8 @@ waits on the project owner, and the known issues.
 `cache-demo` is a Python command-line tool. It sends `alice_in_wonderland.txt` to Claude one chunk
 at a time in a single growing conversation under one prompt-caching mode (`none`, `5m`, `1h` or
 `miss`), and records each request's token usage and cost in `data/*.json`. `cache-demo-report`
-compares the recorded runs, and `cache-demo-plot` draws them as graphs in `images/`.
+compares the recorded runs, and the `plotting-experiment-costs` skill's script draws them as
+graphs in `images/`.
 `cache-demo-idle-projection` re-prices one recorded run as a session with a lunch break, with and
 without compacting first, without calling the API.
 
@@ -25,7 +26,8 @@ uv sync                                          # install (Python from .python-
 uv run pytest                                    # all tests: offline, a few seconds, no API key needed
 uv run cache-demo --help                         # settings reference; no API call
 uv run cache-demo-report [DATA_DIR]              # comparison table of data/*.json; no API call
-uv run cache-demo-plot [DATA_DIR] [--out DIR]    # graphs of data/*.json into images/; no API call
+uv run .claude/skills/plotting-experiment-costs/scripts/plot_costs.py [DATA_DIR] [--out DIR]
+                                                 # graphs of data/*.json into images/; no API call
 uv run cache-demo-idle-projection [FILE]         # lunch break: keep vs compact, table + PNG; no API call
 cp .env.example .env                             # the user then adds their own key
 uv run --env-file .env cache-demo                # PAID: one run (default CACHE_TTL=5m)
@@ -66,7 +68,9 @@ error), 2 configuration error (nothing was sent), 130 interrupted.
   prices, copy every rate from that page, include the model's minimum cacheable prompt length, and
   update `PRICING_AS_OF`. Only add models that accept adaptive thinking.
 - **Experiment file format:** if you change what a file contains, bump `recorder.SCHEMA_VERSION`
-  and update `report.py`, `plot.py` and the README's description of the file.
+  and update `report.py`, `READABLE_SCHEMAS` in
+  `.claude/skills/plotting-experiment-costs/scripts/plot_costs.py` and the README's description of
+  the file.
 - **Experiment files are user data:** don't delete, rewrite or commit files in `data/` unless asked.
 - **Work test-first,** keep `uv run pytest` green, and commit one logical change at a time.
 
@@ -112,14 +116,17 @@ src/cache_demo/
   idle_projection.py  cache-demo-idle-projection: re-prices a completed 5m/1h run (default the
                   Opus xhigh 1h chunk-12000 file) as no-break, keep (cache expires after turn B)
                   and compact (summary request on the warm cache before the break); table,
-                  break-even summary size, chart via plot.build_idle_break_figure
-  plot.py         cache-demo-plot: running cost per iteration, one PNG per effort plus one with
-                  every run; legend model_effort_cachemode, color = model, shade = effort,
-                  line style = cache mode (matplotlib); --color-by reply-limit draws
-                  bounded blue, unbounded red
+                  break-even summary size, chart via idle_chart.build_idle_break_figure
+  idle_chart.py   the idle-break chart (cost per request, running cost) for idle_projection
+                  and idle_break (matplotlib)
   __main__.py     python -m cache_demo
 scripts/run_all_modes.sh   runs the four modes, then the report
-images/                    PNGs from cache-demo-plot (cumulative_cost_<effort>.png, _all.png)
+.claude/skills/plotting-experiment-costs/
+                           SKILL.md (how to run, chart style guide) and scripts/plot_costs.py:
+                           standalone uv script, running cost per iteration, one PNG per effort
+                           plus one with every run; color = model, shade = effort, line style =
+                           cache mode; --color-by reply-limit draws bounded blue, unbounded red
+images/                    PNGs from plot_costs.py (cumulative_cost_<effort>.png, _all.png)
                            and cache-demo-idle-break (idle_break_measured_*.png); projection
                            charts from cache-demo-idle-projection are not committed
 tests/            one test file per module; conftest.py has FakeClient (records each
