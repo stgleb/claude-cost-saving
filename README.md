@@ -222,7 +222,7 @@ cache markers, replayed thinking, and repeat runs per grid cell.
 
 ## Run it yourself
 
-You need [uv](https://docs.astral.sh/uv/) and a Claude API key from the
+You need [uv](https://docs.astral.sh/uv/) (or plain `pip`) and a Claude API key from the
 [Claude Console](https://platform.claude.com/). Every run calls the API and costs money. If your
 shell exports a key, the run uses and bills that key instead of the one in `.env`.
 
@@ -238,6 +238,17 @@ uv run cache-demo-idle-projection                 # free: the lunch break, price
 uv run cache-demo-report                          # free: compare every run in data/
 uv run cache-demo-plot                            # free: redraw the charts in images/
 uv run cache-demo --help                          # every setting and exit code
+```
+
+Without `uv`, use the generated `requirements.txt` (run `uv export --no-dev --no-hashes
+--no-emit-project --format requirements-txt -o requirements.txt` again after changing
+dependencies in `pyproject.toml`, so it stays in sync with `uv.lock`; `requirements-dev.txt` adds
+`pytest`):
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt && pip install .   # or requirements-dev.txt, to also run pytest
+cache-demo --help
 ```
 
 With the defaults (Opus 5.5, effort `low`, `5m`, 1,024-character passages, 10 iterations,
