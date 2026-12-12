@@ -1,0 +1,21 @@
+README.md
+  s_fd3a3671fa41ca::t_4a8426d53c1f0a 128-134
+  s_fd3a3671fa41ca::t_7052f26815db9b 109-110,112-116
+  s_fd3a3671fa41ca::t_158fa4dda16704 135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8e96ac32c3e9e73aa999e3991bfcbab36601b1bc",
+  "prompts": {},
+  "sessions": {
+    "s_fd3a3671fa41ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "58f6eac3-d3e5-4fb4-a248-d1130f21135f",
+        "model": "unknown"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
