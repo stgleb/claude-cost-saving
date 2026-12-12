@@ -11,7 +11,7 @@ Update this section whenever the state below changes.
 ### Resuming
 
 1. Read `CLAUDE.md`, which imports `AGENTS.md`.
-2. Run `uv sync` and `uv run pytest`; expect 219 passed, offline, in about 4 seconds.
+2. Run `uv sync` and `uv run pytest`; expect 247 passed, offline, in about 5 seconds.
 3. Check `git log --oneline` and `git status` against the state below.
 4. Read "Waiting on the project owner" before doing anything that costs money or leaves this
    machine.
@@ -21,19 +21,21 @@ Update this section whenever the state below changes.
 - Version 0.1.0 on `main`, pushed to `origin` (GitHub) on 2026-12-11. `main` tracks
   `origin/main`.
 - Every planned piece exists: the `cache-demo` command, `cache-demo-report`, `cache-demo-plot`,
-  `cache-demo-reply-limit` (on branch `reply-limit-driver`, not yet run for real),
+  `cache-demo-reply-limit`, `cache-demo-idle-projection`, `cache-demo-idle-break`,
   `scripts/run_all_modes.sh`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `architecture.md` and this
   file.
-- `cache-demo-idle-projection` (branch `idle-break-projection`, off `reply-limit-driver`)
-  projects a lunch break in a 50-turn Opus `xhigh` session for free: keep $4.21, compact $2.94,
-  no break $3.35 (`findings.md`). Phase 2, paid runs that measure it, is only sketched in the
-  plan; nothing for it is built yet.
-- `images/` holds the six graphs `cache-demo-plot` draws from `data/`. Rerun it after new paid
-  runs, and commit the regenerated PNGs along with the new experiment files.
-- `data/` holds 36 paid runs from 2026-12-11 ($9.47 in total), and `findings.md` summarizes
-  them: Opus, Sonnet and Haiku 5.5 at efforts `medium` to `max`, with `none`, `1h` and `miss`, 20
-  iterations each. Nobody has run `5m`, effort `low` (apart from one Haiku `miss` run) or Opus
-  `max` `miss`. The README's cost figures now come from these runs.
+- Branches: `reply-limit-driver` (pushed) holds the reply-limit work; `idle-break-projection`, off
+  it and not pushed, holds the idle-break work and schema 3. Neither is merged into `main`.
+- The idle-break question is answered (`findings.md`): in a 50-turn Opus `xhigh` 1h session that
+  loses its cache after turn 25, keep cost $4.20, compact $3.08 and no break $3.34. The projection,
+  fed the measured summary size, matched within 1.2%.
+- `images/` holds the graphs `cache-demo-plot` draws from `data/`, the idle-break projection
+  charts and the measured idle-break chart. Rerun `cache-demo-plot` after new paid runs, and
+  commit the regenerated PNGs along with the new experiment files.
+- `data/` holds 51 paid runs ($33.20 recorded). They are: the 36-run grid from 2026-12-11,
+  which `findings.md` summarizes; six long comparison runs at chunk 1,470 and 12,000; three
+  reply-limit pairs; and the three idle-break runs from 2026-12-12. Nobody has run `5m`, effort
+  `low` (apart from one Haiku `miss` run) or Opus `max` `miss`.
 - The `ANTHROPIC_API_KEY` exported in the owner's shell returns `401 invalid x-api-key`, and an
   exported key wins over `.env`. Ask the owner which key to bill before a paid run. On 2026-12-12
   the owner gave a different key in the chat; a free Models API call accepted it. Pass it inline,
@@ -46,15 +48,12 @@ go-ahead, and never open `.env`. `findings.md` ends with the open questions. The
 still waits on `5m`: `scripts/run_all_modes.sh` with the defaults (about $0.35 to $0.50) would
 measure it. Total cost should rank 5m < 1h < none < miss.
 
-**A first `cache-demo-reply-limit` run.** Nobody has run it against the API. With Opus 5.5, 20
-iterations and the 1,470-character default chunk, estimate about $2 for the pair at effort `max`
-and about $0.40 at `high`; thinking varies from run to run. The shell exports `CLAUDE_EFFORT`,
-which wins over `.env`.
+**Reply-limit results.** Three `cache-demo-reply-limit` pairs sit in `data/` with their graphs,
+but `findings.md` doesn't describe them yet. The shell exports `CLAUDE_EFFORT`, which wins over
+`.env`.
 
-**Paid idle-break runs (phase 2).** Three 50-turn sessions (no break, keep, compact) at the
-projection's settings would cost about $10.50 at 1h, plus a smoke test of a few cents. The code
-doesn't exist yet: it needs a session-id change at the break, a compaction request, a repeating
-chunk reader and schema 3. Plan it with the owner first.
+**Merging.** `idle-break-projection` waits on the owner's decision to push and merge it, with
+`reply-limit-driver` under it.
 
 ### Known issues
 
@@ -95,6 +94,17 @@ unless asked.
 
 ### Added
 
+- `cache-demo-idle-break` (`idle_break.py`): the lunch break, measured. It runs three paid
+  sessions with the same settings: no-break; keep, where the session id changes after turn B so
+  turn B+1 writes the whole history again; and compact, where one summary request on the warm
+  cache runs first and the summary then replaces the history. Every other request must read
+  everything cached before it. The command ends with the comparison table, the measured summary
+  request and a chart. `--compare` redraws both from saved runs for free.
+- Three idle-break runs in `data/` from 2026-12-12 ($10.62) and their chart. `findings.md`
+  compares them with the projection.
+- `iter_chunks(..., repeat=True)` starts the text again when it ends, so long sessions keep full
+  chunks.
+
 - `cache-demo-idle-projection` (`idle_projection.py`): what a lunch break costs a long cached
   session, with and without compacting first. It re-prices one completed `5m`/`1h` run from
   `data/` as no-break, keep (the cache expires after turn B and turn B+1 writes its whole
@@ -131,6 +141,13 @@ unless asked.
 - `b89140d` `findings.md`: the setup, the full cost table and the conclusions.
 
 ### Changed
+
+- Experiment files move to `schema_version` 3. Each entry has a `kind` (`turn` or `compaction`).
+  `summary.requests` counts every request, and `iterations_completed` counts turns. Drivers can
+  add an environment block, a name tag and a note. The report groups idle-break runs per break
+  point (`1h:keep`), and the graphs place a compaction request halfway between turns. Both still
+  read versions 1 and 2.
+- The idle-break charts draw no-break blue, keep red and compact green, as the owner asked.
 
 - `d90f3c0` The README's rough cost now uses measured figures; the default `miss` run costs about
   $0.21, not $0.15. `architecture.md` says which predictions the runs confirmed. Both note that

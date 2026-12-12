@@ -264,6 +264,20 @@ expect about $10–11 at effort `xhigh`.
 - Every other request must read everything cached before it. An unplanned miss stops the run and
   skips the rest, and so does a summary cut off by `max_tokens`.
 
+Measured on 2026-12-12 with the defaults at effort `xhigh` ($10.62 for the three runs):
+
+| Variant | Total | vs no-break |
+|---|---|---|
+| no-break | $3.34 | 1.00x |
+| keep | $4.20 | 1.26x |
+| compact | $3.08 | 0.92x |
+
+Compacting before lunch saved 27% against keeping the history. The summary ran to 2,364 words
+(5,164 tokens), longer than the 1,500 asked for and than the projection assumed. Fed that size,
+the projection matches the measured totals to within 1.2% (`findings.md`).
+
+![Measured: a lunch break after turn 25 of 50](images/idle_break_measured_claude-opus-5-5_xhigh_1h_chunk12000_turns50_break25.png)
+
 Each run is saved to `data/` with `idle-<variant>-b<B>` in its name. The command ends with the
 comparison table, the measured summary request (cached tokens read, output and thinking tokens,
 summary words) and a chart in `images/idle_break_measured_*.png`. To redraw both from saved runs
