@@ -220,11 +220,14 @@ def format_variants(projections: Mapping[str, Projection]) -> str:
         [HEADERS, *(_row(p, reference) for p in projections.values())], left_aligned=1
     )
     no_break, keep, compact = (projections[v].cost.total for v in VARIANTS)
+    lunch, saved = keep - no_break, keep - compact
     conclusions = [
-        f"lunch without compacting costs ${keep - no_break:.4f} more than no break"
-        f" ({(keep - no_break) / no_break:+.0%})",
-        f"compacting before lunch saves ${keep - compact:.4f} ({(keep - compact) / keep:.0%})"
-        " against keeping the history",
+        f"lunch without compacting costs ${abs(lunch):.4f} {'more' if lunch >= 0 else 'less'}"
+        f" than no break ({lunch / no_break:+.0%})",
+        (f"compacting before lunch saves ${saved:.4f} ({saved / keep:.0%}) against keeping the "
+         "history" if saved >= 0 else
+         f"compacting before lunch costs ${-saved:.4f} ({-saved / keep:.0%}) more than keeping "
+         "the history"),
     ]
     return "\n".join([*table, "", *conclusions])
 

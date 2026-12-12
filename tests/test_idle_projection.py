@@ -9,7 +9,10 @@ from cache_demo.idle_projection import (
     VARIANTS,
     Assumptions,
     BaselineError,
+    Projection,
+    Request,
     break_even_summary_tokens,
+    format_variants,
     load_baseline,
     main,
     project,
@@ -363,3 +366,14 @@ def test_nothing_is_saved_when_the_baseline_is_unusable(tmp_path, book):
     main([str(path)])
 
     assert not (tmp_path / "images").exists()
+
+
+def test_the_conclusions_say_less_and_more_instead_of_negative_amounts():
+    def variant(name, usd):
+        return Projection(name, 1, (Request("turn", 1, TokenUsage(), Cost(output=usd)),))
+
+    text = format_variants({"no-break": variant("no-break", 0.10), "keep": variant("keep", 0.08),
+                            "compact": variant("compact", 0.12)})
+
+    assert "lunch without compacting costs $0.0200 less than no break (-20%)" in text
+    assert "compacting before lunch costs $0.0400 (50%) more than keeping the history" in text
