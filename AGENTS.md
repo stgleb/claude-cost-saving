@@ -1,8 +1,9 @@
 # AGENTS.md
 
 Instructions for coding agents working in this repository. `README.md` is the human-facing guide,
-`architecture.md` explains why the code is built the way it is, and `findings.md` records what the
-paid runs in `data/` measured. When you resume work, read the hand-off at the top of
+`architecture.md` explains why the code is built the way it is, `findings.md` records what the
+paid runs in `data/` measured, and `caching.md` checks Claude's prompt caching docs against those
+runs. When you resume work, read the hand-off at the top of
 `CHANGELOG.md` first: it has the current state, what waits on the project owner, and the known
 issues.
 

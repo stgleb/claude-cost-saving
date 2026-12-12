@@ -24,6 +24,9 @@ Update this section whenever the state below changes.
   `cache-demo-reply-limit`, `cache-demo-idle-projection`, `cache-demo-idle-break`,
   `scripts/run_all_modes.sh`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `architecture.md` and this
   file.
+- `caching.md` (2026-12-12, branch `prompt-caching-analysis`) reads Claude's prompt caching,
+  thinking, effort and pricing docs against `data/`. Its replayed-thinking table is a projection
+  from recorded token counts; no run has sent thinking back.
 - On 2026-12-12 `idle-break-projection` (the idle-break work and schema 3) was merged into
   `main` and pushed, together with `reply-limit-driver` under it.
 - The idle-break question is answered (`findings.md`): in a 50-turn Opus `xhigh` 1h session that
@@ -91,6 +94,14 @@ unless asked.
 ## [Unreleased]
 
 ### Added
+
+- `caching.md`: Claude's prompt caching docs, fetched on 2026-12-12, checked against the runs in
+  `data/`. It covers why the cache is needed, what it holds (the KV cache of the prompt prefix),
+  the session layout, how each turn adds to a session, how effort changes session length, and
+  each model's prices. One measured result: `cache-demo` sessions grow by 408–418 tokens per
+  turn at every effort, because thinking is never sent back. One projection: sending thinking
+  back would make an Opus `max` session grow 5.4 times faster and cost 41% more. No code
+  changes, no paid runs.
 
 - `cache-demo-idle-break` (`idle_break.py`): the lunch break, measured. It runs three paid
   sessions with the same settings: no-break; keep, where the session id changes after turn B so

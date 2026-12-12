@@ -178,6 +178,9 @@ are read back only once or twice, so with very few iterations (3, say) `1h` cost
 `none` and `miss` 1.27x–1.96x. Caching discounts only the prompt, so the more the model thinks, the
 closer both ratios get to 1x.
 
+`caching.md` checks Claude's prompt caching docs against these runs: what the cache holds, how a
+session grows each turn, how effort and thinking change that, and what each model charges.
+
 ## Bounded vs unbounded replies
 
 `uv run --env-file .env cache-demo-reply-limit` asks whether the reply limit in the system prompt
@@ -300,5 +303,6 @@ uv run pytest
 ```
 
 The tests run offline: a fake client returns real SDK response objects. `AGENTS.md` has the code
-map and the project rules, and `architecture.md` explains the design choices. `CHANGELOG.md`
-records what changed and why.
+map and the project rules, `architecture.md` explains the design choices, and `caching.md`
+reads Claude's caching docs against the measured runs. `CHANGELOG.md` records what changed and
+why.
