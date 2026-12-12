@@ -1,0 +1,21 @@
+tests/test_idle_projection.py
+  s_d506a77b07c98d::t_0b079758e79803 12-13,15,369-379
+src/cache_demo/idle_projection.py
+  s_d506a77b07c98d::t_695c89d168dfdd 223,225-230
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6bdaa1acab4c819d38f77fd2b6affbad89f74b8e",
+  "prompts": {},
+  "sessions": {
+    "s_d506a77b07c98d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b9c7e20a-de0f-45c9-ac83-8169da3b0212",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
