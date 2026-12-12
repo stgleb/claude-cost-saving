@@ -15,6 +15,7 @@ cache-demo-report = "cache_demo.report:main"
 cache-demo-plot = "cache_demo.plot:main"
 cache-demo-reply-limit = "cache_demo.reply_limit:main"
 cache-demo-idle-projection = "cache_demo.idle_projection:main"
+cache-demo-idle-break = "cache_demo.idle_break:main"
 
 [dependency-groups]
 dev = [

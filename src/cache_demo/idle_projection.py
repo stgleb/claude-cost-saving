@@ -18,9 +18,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, fields
 from pathlib import Path
+from typing import Any
 
 from cache_demo.plot import write_idle_break_graph
 from cache_demo.pricing import PRICING, Cost, TokenUsage, compute_cost
@@ -206,6 +207,14 @@ def format_projection(
         f"  assumed for compact: summary {assumptions.summary_tokens:,} tokens, compaction "
         f"thinking {assumptions.thinking_tokens:,} tokens",
     ]
+    break_even_line = (f"compacting pays while the summary stays under {break_even:,} tokens"
+                       if break_even is not None else
+                       "compacting never pays here, even with an empty summary")
+    return "\n".join([*header, "", format_variants(projections), break_even_line])
+
+
+def format_variants(projections: Mapping[str, Projection]) -> str:
+    """One row per variant, then what the lunch costs and what compacting first saves."""
     reference = projections["no-break"].cost.total
     table = format_table(
         [HEADERS, *(_row(p, reference) for p in projections.values())], left_aligned=1
@@ -216,11 +225,25 @@ def format_projection(
         f" ({(keep - no_break) / no_break:+.0%})",
         f"compacting before lunch saves ${keep - compact:.4f} ({(keep - compact) / keep:.0%})"
         " against keeping the history",
-        (f"compacting pays while the summary stays under {break_even:,} tokens"
-         if break_even is not None else
-         "compacting never pays here, even with an empty summary"),
     ]
-    return "\n".join([*header, "", *table, "", *conclusions])
+    return "\n".join([*table, "", *conclusions])
+
+
+def projection_from_document(doc: Mapping[str, Any]) -> Projection:
+    """A saved cache-demo-idle-break run as a Projection: its recorded usage and cost per
+    request, nothing extrapolated."""
+    idle = doc["environment"]["idle_break"]
+    cost_fields = [f.name for f in fields(Cost)]
+    requests = tuple(
+        Request(
+            kind=entry.get("kind", "turn"),
+            turn=int(entry["iteration"]),
+            usage=TokenUsage(**{name: int(entry["usage"][name]) for name in _USAGE_FIELDS}),
+            cost=Cost(**{name: float(entry["cost_usd"][name]) for name in cost_fields}),
+        )
+        for entry in doc["iterations"]
+    )
+    return Projection(idle["variant"], int(idle["break_after"]), requests)
 
 
 def _row(projection: Projection, reference: float) -> tuple[str, ...]:
