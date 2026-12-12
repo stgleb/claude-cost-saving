@@ -101,7 +101,8 @@ src/cache_demo/
   report.py       cache-demo-report: groups runs and prints the comparison table (stdlib only)
   plot.py         cache-demo-plot: running cost per iteration, one PNG per effort plus one with
                   every run; legend model_effort_cachemode, color = model, shade = effort,
-                  line style = cache mode (matplotlib)
+                  line style = cache mode (matplotlib); --color-by reply-limit draws
+                  bounded blue, unbounded red
   __main__.py     python -m cache_demo
 scripts/run_all_modes.sh   runs the four modes, then the report
 images/                    PNGs from cache-demo-plot (cumulative_cost_<effort>.png, _all.png)

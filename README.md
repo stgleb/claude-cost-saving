@@ -154,7 +154,9 @@ example `claude-opus-5-5_high_1h`, with `_unbounded` appended for unbounded runs
 model, shade the effort (darker is higher) and line style the cache mode (solid `none`, dash-dot
 `5m`, dashed `1h`, dotted `miss`); unbounded runs are drawn with dots. The
 cost axis is logarithmic, because the runs in `data/` span about 400x. Pass a different folder
-as the first argument, or `--out DIR` to write the PNGs somewhere else.
+as the first argument, or `--out DIR` to write the PNGs somewhere else. `--color-by reply-limit`
+colors lines by reply limit instead (bounded blue, unbounded red), for a folder holding just a
+`cache-demo-reply-limit` pair; other runs with the same reply limit would share a color.
 
 ![Running cost of every run in data/](images/cumulative_cost_all.png)
 

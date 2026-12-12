@@ -264,3 +264,70 @@ def test_unbounded_runs_are_drawn_with_markers():
 
     markers = {line.get_label(): line.get_marker() for line in figure.axes[0].get_lines()}
     assert markers == {f"{OPUS}_low_1h": "None", f"{OPUS}_low_1h_unbounded": "o"}
+
+
+# Coloring by reply limit
+
+BLUE, RED = "#257de0", "#ec4647"
+
+
+@pytest.mark.parametrize("model", [OPUS, SONNET, HAIKU, "claude-fable-5-2"])
+@pytest.mark.parametrize("effort", ["low", "max"])
+def test_color_by_reply_limit_draws_bounded_blue_and_unbounded_red(model, effort):
+    def color(reply_limit):
+        run = series(model=model, effort=effort, cache_ttl="1h", reply_limit=reply_limit)
+        return style(run, color_by="reply-limit")[0]
+
+    assert (color("bounded"), color("unbounded")) == (BLUE, RED)
+
+
+def test_color_by_reply_limit_keeps_the_cache_mode_line_styles():
+    styles = [style(series(cache_ttl=mode), color_by="reply-limit")
+              for mode in ("none", "5m", "1h", "miss")]
+
+    assert [linestyle for _, linestyle in styles] == ["-", "-.", "--", ":"]
+
+
+def test_color_by_model_is_the_default():
+    run = series(cache_ttl="1h", reply_limit="unbounded")
+
+    assert style(run) == style(run, color_by="model") != style(run, color_by="reply-limit")
+
+
+def test_figures_colored_by_reply_limit_draw_every_line_blue_or_red():
+    runs = [series(cache_ttl="1h"), series(cache_ttl="1h", reply_limit="unbounded")]
+
+    figures = build_figures(runs, color_by="reply-limit")
+
+    for figure in figures.values():
+        colors = {line.get_label(): line.get_color() for line in figure.axes[0].get_lines()}
+        assert colors == {f"{OPUS}_low_1h": BLUE, f"{OPUS}_low_1h_unbounded": RED}
+
+
+def test_color_by_reply_limit_on_the_command_line(tmp_path, book):
+    record(tmp_path, book, cache_ttl="1h")
+    record(tmp_path, book, cache_ttl="1h", reply_limit="unbounded", minutes=1)
+    out = tmp_path / "images"
+
+    code = main([str(tmp_path / "data"), "--out", str(out), "--color-by", "reply-limit"])
+
+    assert code == 0
+    assert sorted(path.name for path in out.iterdir()) == [
+        "cumulative_cost_all.png", "cumulative_cost_low.png"]
+
+
+def test_an_unknown_color_by_is_a_usage_error(tmp_path, capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        main([str(tmp_path), "--color-by", "effort"])
+
+    assert exit_info.value.code == 2
+    assert "--color-by" in capsys.readouterr().err
+
+
+def test_help_explains_color_by(capsys):
+    with pytest.raises(SystemExit):
+        main(["--help"])
+
+    help_text = capsys.readouterr().out
+    assert "--color-by" in help_text
+    assert "reply-limit" in help_text

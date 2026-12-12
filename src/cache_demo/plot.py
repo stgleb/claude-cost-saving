@@ -5,6 +5,10 @@ effort level, plus one with every run. A line's legend label is model_effort_cac
 with _unbounded appended for runs whose replies had no length limit. Color follows the
 model, shade the effort (darker is higher) and line style the cache mode; unbounded runs
 get dot markers. A run looks the same in every graph it appears in.
+
+With --color-by reply-limit, color shows the reply limit instead: bounded blue, unbounded red.
+That is for graphs of runs that differ only in their reply limit, such as the pair
+cache-demo-reply-limit records.
 """
 
 from __future__ import annotations
@@ -35,6 +39,11 @@ EFFORT_SHADES = {
 }
 OTHER_SHADES = ("#a8a8a8", "#8f8f8f", "#767676", "#5e5e5e", "#474747")  # any other family
 MODE_LINESTYLES = {"none": "-", "5m": "-.", "1h": "--", "miss": ":"}
+# --color-by reply-limit: slots 1 (blue) and 8 (red) of the dataviz reference palette. On white
+# they pass the validator's checks: color-vision-deficiency separation (worst, protan, ΔE 23),
+# normal-vision separation (ΔE 34) and 3:1 contrast.
+REPLY_LIMIT_COLORS = {"bounded": "#257de0", "unbounded": "#ec4647"}
+COLOR_BY = ("model", "reply-limit")
 
 TEXT, MUTED, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 LARGE_FIGURE_FROM = 13  # runs; bigger figures leave room for a long legend
@@ -46,6 +55,10 @@ graphs (one line per run, legend label model_effort_cachemode[_unbounded]):
   y: total USD spent after each iteration, on a log scale
   color = model, shade = effort (darker is higher), line style = cache mode
   (solid none, dash-dot 5m, dashed 1h, dotted miss); dots mark unbounded replies
+
+--color-by reply-limit: color = reply limit instead (blue bounded, red unbounded); line
+  styles and dots stay. Meant for runs that differ only in their reply limit, such as a
+  cache-demo-reply-limit pair: other runs with the same reply limit share a color.
 """
 
 
@@ -83,6 +96,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="folder with experiment files (default: data)")
     parser.add_argument("--out", default="images", type=Path,
                         help="folder for the PNG files, created if missing (default: images)")
+    parser.add_argument("--color-by", choices=COLOR_BY, default="model",
+                        help="what line color shows (default: model)")
     args = parser.parse_args(argv)
 
     runs, skipped = load_series(args.data_dir)
@@ -92,7 +107,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"cache-demo-plot: no experiment files in {args.data_dir}/; run cache-demo first.",
               file=sys.stderr)
         return 1
-    for path in write_graphs(runs, args.out):
+    for path in write_graphs(runs, args.out, color_by=args.color_by):
         print(path)
     return 0
 
@@ -150,34 +165,40 @@ def labels(runs: Sequence[Series]) -> list[str]:
     return result
 
 
-def style(run: Series) -> tuple[str, str]:
-    """(color, line style): color from the model family and effort, style from the mode."""
+def style(run: Series, color_by: str = "model") -> tuple[str, str]:
+    """(color, line style): color from the model family and effort, or from the reply limit
+    with color_by="reply-limit"; line style from the cache mode."""
+    linestyle = MODE_LINESTYLES.get(run.cache_ttl, "-")
+    if color_by == "reply-limit":
+        return REPLY_LIMIT_COLORS[run.reply_limit], linestyle
     shades = EFFORT_SHADES.get(_family(run.model), OTHER_SHADES)
     shade = min(_rank(run.effort, VALID_EFFORTS), len(shades) - 1)
-    return shades[shade], MODE_LINESTYLES.get(run.cache_ttl, "-")
+    return shades[shade], linestyle
 
 
-def build_figures(runs: Sequence[Series]) -> dict[str, Figure]:
+def build_figures(runs: Sequence[Series], *, color_by: str = "model") -> dict[str, Figure]:
     """File stem -> figure: one per effort present, in effort order, then every run."""
     efforts = sorted({run.effort for run in runs}, key=lambda e: (_rank(e, VALID_EFFORTS), e))
     figures = {
         f"{FILE_PREFIX}_{effort}": build_figure(
             [run for run in runs if run.effort == effort],
             f"Running cost per iteration, effort {effort}",
+            color_by=color_by,
         )
         for effort in efforts
     }
-    figures[f"{FILE_PREFIX}_all"] = build_figure(runs, "Running cost per iteration, all efforts")
+    figures[f"{FILE_PREFIX}_all"] = build_figure(runs, "Running cost per iteration, all efforts",
+                                                 color_by=color_by)
     return figures
 
 
-def build_figure(runs: Sequence[Series], title: str) -> Figure:
+def build_figure(runs: Sequence[Series], title: str, *, color_by: str = "model") -> Figure:
     runs = sorted(runs, key=_legend_order)
     size = (13, 9) if len(runs) >= LARGE_FIGURE_FROM else (10, 6)
     figure = Figure(figsize=size, dpi=150, layout="constrained")
     axes = figure.add_subplot()
     for run, name in zip(runs, labels(runs)):
-        color, linestyle = style(run)
+        color, linestyle = style(run, color_by)
         marker = None if run.reply_limit == "bounded" else "o"
         axes.plot(run.iterations, run.cumulative_usd, label=name, color=color,
                   linestyle=linestyle, linewidth=1.5, marker=marker, markersize=3)
@@ -203,11 +224,11 @@ def build_figure(runs: Sequence[Series], title: str) -> Figure:
     return figure
 
 
-def write_graphs(runs: Sequence[Series], out_dir: Path) -> list[Path]:
+def write_graphs(runs: Sequence[Series], out_dir: Path, *, color_by: str = "model") -> list[Path]:
     """Save every figure from build_figures() as out_dir/<stem>.png; return the paths."""
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
-    for stem, figure in build_figures(runs).items():
+    for stem, figure in build_figures(runs, color_by=color_by).items():
         path = out_dir / f"{stem}.png"
         figure.savefig(path)
         paths.append(path)

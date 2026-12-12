@@ -219,6 +219,12 @@ no iterations.
   shades are an OKLCH ramp at one hue, checked with a color-vision-deficiency validator: every
   ramp steps visibly, and the three families stay apart at every effort. Families without a
   ramp are drawn in gray.
+- **Bounded vs unbounded in two colors.** In a `cache-demo-reply-limit` pair both runs share
+  model, effort and cache mode, so the default look gives them the same color and only the dots
+  tell them apart. `--color-by reply-limit` draws bounded blue and unbounded red, two slots of
+  the dataviz reference palette that pass its color-vision-deficiency and contrast checks. The
+  dots stay, so the difference never rests on color alone. It is opt-in, because over all of
+  `data/` it would give every run with the same reply limit the same color.
 - **matplotlib.** Drawing PNGs needs a plotting library, so `matplotlib` is a dependency. The
   graphs use its object API (`Figure` and `savefig`, no `pyplot`), so no display backend is
   needed. `report.py` doesn't import it and stays standard-library only.
