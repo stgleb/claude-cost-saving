@@ -1,0 +1,27 @@
+src/cache_demo/idle_break.py
+  s_02f6a58d75b93d::t_2a58cc474afd5d 43
+src/cache_demo/idle_chart.py
+  s_02f6a58d75b93d::t_2a58cc474afd5d 1-124
+tests/test_idle_chart.py
+  s_02f6a58d75b93d::t_0198a54eaf26a9 1-96
+src/cache_demo/plot.py
+  s_02f6a58d75b93d::t_0198a54eaf26a9 20,28
+src/cache_demo/idle_projection.py
+  s_02f6a58d75b93d::t_2a58cc474afd5d 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4f402cef43b209a482843bfefecb9acfedaac659",
+  "prompts": {},
+  "sessions": {
+    "s_02f6a58d75b93d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35c41b12-3efb-4879-97ec-e5bfca67e467",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
