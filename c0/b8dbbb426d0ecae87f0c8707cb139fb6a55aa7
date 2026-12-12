@@ -1,0 +1,21 @@
+data/20261212T204423Z_claude-fable-5-2_xhigh_1h_bounded_chunk1024_iter30_f27c19.json
+  s_480c28ddd3e31f::t_a90fe59ff4febe 1-2414
+data/20261212T204621Z_claude-opus-5-5_xhigh_miss_bounded_chunk1024_iter30_5d0679.json
+  s_480c28ddd3e31f::t_bf956716b71ab2 1-2414
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c0b8dbbb426d0ecae87f0c8707cb139fb6a55aa7",
+  "prompts": {},
+  "sessions": {
+    "s_480c28ddd3e31f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_480c28ddd3e31f",
+        "model": "unknown"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
