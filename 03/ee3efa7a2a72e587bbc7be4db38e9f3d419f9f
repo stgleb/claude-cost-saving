@@ -1,0 +1,25 @@
+CHANGELOG.md
+  s_d0663d2f47ba85::t_bb378ac26e14a8 33-34
+  s_d0663d2f47ba85::t_fb58ef4b76497e 35-37
+  s_d0663d2f47ba85::t_6888037bf6a213 149
+  s_d0663d2f47ba85::t_284cd46bd052cc 150-158
+  s_d0663d2f47ba85::t_bbdc1ea19abf84 176-178
+  s_d0663d2f47ba85::t_79f855e4c8aea3 27-31,42-44,54-57,68,174-175
+  s_d0663d2f47ba85::t_82411db1fb60e8 159,179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "03ee3efa7a2a72e587bbc7be4db38e9f3d419f9f",
+  "prompts": {},
+  "sessions": {
+    "s_d0663d2f47ba85": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c54a13a7-7e1b-4568-8cba-b90d74f85be2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
