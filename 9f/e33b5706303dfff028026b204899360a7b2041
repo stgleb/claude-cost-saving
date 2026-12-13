@@ -1,0 +1,21 @@
+presentation/assets/prompt-caching-prefix.svg
+  s_4cfae44f8550ff::t_dea702603fb554 1-80
+presentation/README.md
+  s_4cfae44f8550ff::t_49c870066ce3fe 1-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9fe33b5706303dfff028026b204899360a7b2041",
+  "prompts": {},
+  "sessions": {
+    "s_4cfae44f8550ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c17b9d94-cb50-49d5-b609-a9cbf847b2b0",
+        "model": "unknown"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
