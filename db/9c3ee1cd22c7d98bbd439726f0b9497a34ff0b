@@ -1,0 +1,20 @@
+presentation/build_deck.py
+  s_4cfae44f8550ff::t_11524943c48d42 1221-1222,1224,1227
+  s_4cfae44f8550ff::t_086f574c2b3b35 603-605,670-671,687-688,778,782,784,794-798,827,899,921-922,995,1006-1009,1100,1115-1116,1131,1199,1255,1271-1273,1325,1395-1398
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "db9c3ee1cd22c7d98bbd439726f0b9497a34ff0b",
+  "prompts": {},
+  "sessions": {
+    "s_4cfae44f8550ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c17b9d94-cb50-49d5-b609-a9cbf847b2b0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
