@@ -600,8 +600,9 @@ def slide_title(deck: Deck, facts: dict) -> None:
         in one growing conversation, and recorded what every request cost: {facts['runs']} runs
         across Opus, Sonnet and Haiku 5.5 plus Fable 5.2, ${facts['total']:.2f} of API calls.
         Every number in this talk comes from those run files in data/, or is computed from
-        their token counts and marked "computed". (The README's headline says 51 runs and
-        $33.20; it leaves out the four Fable comparison runs, $6.16.) Prices are from the
+        their token counts and marked "computed". (The README's headline and follow-up
+        totals say 51 runs and $33.20: they leave out the four Fable comparison runs, $6.16,
+        though the README reports one of those pairs.) Prices are from the
         Claude pricing page as of 2026-12-11. The blocks at the bottom are the idea of the
         whole talk: a long prefix you already paid for, read back cheaply, and one new block
         you pay for in full.
@@ -666,8 +667,8 @@ def slide_resend(deck: Deck, facts: dict) -> None:
     y = stat(slide, right, CONTENT_Y, X1 - right, "10.6×",
              "what 20 turns sent, counted against their last prompt", label_h=0.62)
     y = stat(slide, right, y + 0.2, X1 - right, "25.4×",
-             "the same count for our 50-turn runs", label_h=0.4)
-    text(slide, right, y + 0.35, X1 - right, 1.6, [
+             "the same count over a 50-turn session", label_h=0.62)
+    text(slide, right, y + 0.3, X1 - right, 1.3, [
         "The API keeps no state. A reply is billed once as output, then again as input on "
         "every later turn.",
     ], name="Explanation", size=SMALL_SIZE + 1, line=1.12)
@@ -683,8 +684,8 @@ def slide_resend(deck: Deck, facts: dict) -> None:
         turn n goes back as history in request n+1, so you pay for it once as output and
         again as input on every later turn. The chart is a real 20-turn run: blue is history
         sent again (the previous request's whole prompt), orange is new (the reply to it plus
-        the next passage). Added up, the 20 requests sent 10.6 times their last prompt; our
-        50-turn runs reached 25.4 times. Without a cache every blue token is billed at the
+        the next passage). Added up, the 20 requests sent 10.6 times their last prompt; the
+        50-turn no-break session reached 25.4 times. Without a cache every blue token is billed at the
         full input price. Source: README, "Why a long conversation needs a cache"; prompt
         sizes from the Opus medium 1h run. Values: {tokens_table}.
     """)
@@ -774,13 +775,13 @@ def slide_prices(deck: Deck) -> None:
          color=SOFT, bold=True)
     text(slide, x + 0.35, 2.75, w - 0.7, 0.8, ["$22.96"], name="Session without", size=44,
          bold=True, color=WHITE, line=1.0)
-    text(slide, x + 0.35, 3.5, w - 0.7, 0.4, ["without cache reads"], name="Session label",
+    text(slide, x + 0.35, 3.5, w - 0.7, 0.4, ["with no cache"], name="Session label",
          size=SMALL_SIZE, color=SOFT)
     text(slide, x + 0.35, 4.2, w - 0.7, 0.95, ["$3.34"], name="Session with", size=60,
          bold=True, color=GREEN_ON_DARK, line=1.0)
-    text(slide, x + 0.35, 5.15, w - 0.7, 0.4, ["with them"], name="Session label",
+    text(slide, x + 0.35, 5.15, w - 0.7, 0.4, ["with the 1-hour cache"], name="Session label",
          size=SMALL_SIZE, color=SOFT)
-    text(slide, x + 0.35, 5.95, w - 0.7, 0.5, ["$22.96 is computed from the recorded tokens"],
+    text(slide, x + 0.35, 5.95, w - 0.7, 0.5, ["$22.96 is computed: the same tokens, no caching"],
          name="Session note", size=12, color=SOFT)
     footer(slide, "Prices: Claude pricing page, 2026-12-11 · Session: README, “Why a long "
            "conversation needs a cache” (computed)", deck.count)
@@ -790,10 +791,11 @@ def slide_prices(deck: Deck) -> None:
         5-minute write costs 1.25 times the input price and pays for itself after one read; a
         1-hour write costs twice the input price and needs two. Over a long session that adds
         up. On Opus, a token added at turn 25 of a 50-turn session costs $104 per million over
-        the session without a cache and $13 with the 1-hour cache. The 50-turn lunch-break
-        session you will see later cost $3.34; without cache reads the same tokens would have
-        cost $22.96. Both figures are computed from the recorded token counts. Source: README,
-        "Why a long conversation needs a cache".
+        the session without a cache and $13 with the 1-hour cache (computed from the prices).
+        The 50-turn lunch-break session you will see later cost $3.34 with the 1-hour cache;
+        with no caching at all, the same tokens would have cost $22.96 (computed: every prompt
+        token at the input price, plus the output). Source: README, "Why a long conversation
+        needs a cache".
     """)
 
 
@@ -822,7 +824,7 @@ def slide_experiment(deck: Deck, facts: dict) -> None:
     ], name="Table caption", size=CAPTION_SIZE, color=MUTED)
     right = 8.75
     y = stat(slide, right, 2.05, X1 - right, "36",
-             "grid runs: 3 models × 4 efforts × none, 1h, miss; 20 turns each",
+             "20-turn grid runs across 3 models, 4 efforts and 3 modes",
              label_h=0.62, number_size=44)
     y = stat(slide, right, y + 0.15, X1 - right, "720",
              "grid requests, every one ending with end_turn", label_h=0.62, number_size=44)
@@ -894,7 +896,7 @@ def slide_three_bills(deck: Deck, facts: dict) -> None:
         ("−76%", "Opus 5.5 prompt cost with the 1-hour cache", GREEN),
         ("−76%", "Sonnet 5.5, the same", GREEN),
         ("−71%", "Haiku 5.5, whose reads cost 10% instead of 5%", GREEN),
-        ("+99%", "a miss on every turn, on every model", RED),
+        ("+99%", "prompt cost when every turn misses, on any model", RED),
     ]:
         y = stat(slide, right, y, X1 - right, number, label, number_size=34, colour=colour,
                  label_h=0.55, label_size=14) + 0.08
@@ -916,8 +918,8 @@ def slide_three_bills(deck: Deck, facts: dict) -> None:
         $0.701; Sonnet $0.175 to $0.177, $0.0419 to $0.0428, $0.348 to $0.352; Haiku $0.0087
         to $0.0088, $0.0025, $0.0173 to $0.0175. The 1-hour cache saved 76% on Opus and
         Sonnet and 71% on Haiku, whose reads cost 0.1 times the input price instead of 0.05.
-        Cache reads supplied 90% of the prompt tokens. A miss on every turn paid 1.98 to 1.99
-        times what no cache paid. Total cost ranked 1h below none below miss in all 11 cells
+        In a 1h run, cache reads supplied 90% of the prompt tokens. A miss on every turn paid
+        nearly twice what no cache paid for the prompt (1.98 to 2.00 times). Total cost ranked 1h below none below miss in all 11 cells
         that ran the three modes. Source: README, "What the cache saved". Chart values:
         {values}.
     """)
@@ -990,7 +992,7 @@ def slide_long_prompts(deck: Deck) -> None:
         facts_text=[
             para("Turn 23: past 100K tokens, Haiku bills the whole request at 5× its rates.",
                  after=6),
-            "Haiku with its cache: $0.0031, the cheapest grid run.",
+            "Haiku’s 20-turn grid run with a cache: $0.0031.",
         ],
         source="Measured 2026-12-11 · README, “A bigger model with a cache, or a "
         "smaller one without”",
@@ -1001,9 +1003,10 @@ def slide_long_prompts(deck: Deck) -> None:
             turn 23 its prompt passed 100,000 tokens, where Haiku 5.5 starts billing the whole
             request at five times its base rates. From turn 38 Opus is cheaper ($2.362 against
             $2.377); after 45 turns Opus cost $2.912 and Haiku $3.673. "Saved 21%" is computed
-            from those totals. This pits a working cache against a broken one: with its cache,
-            Haiku medium 1h was the cheapest grid run at $0.0031, about 400 times below Opus
-            max with no cache ($1.24). The cache decides the bill as much as the model does.
+            from those totals. This pits a working cache against a broken one. For scale, in
+            the 20-turn grid with 1,024-character passages, Haiku medium with the 1-hour cache
+            was the cheapest run at $0.0031, about 400 times below Opus max with no cache
+            ($1.24). The cache decides the bill as much as the model does.
             Source: README, "A bigger model with a cache, or a smaller one without".
         """,
     )
@@ -1094,7 +1097,7 @@ def slide_output(deck: Deck) -> None:
             alt="Opus max, 1h: bounded replies vs unbounded replies, which stopped at turn 8",
             name="Chart: bounded vs unbounded at max", align="l")
     text(slide, X0, 6.15, 7.2, 0.55, [
-        "Opus 5.5 max, 1h, log scale. Blue: replies of at most 25 words. Red: unbounded; it "
+        "Opus 5.5 max, 1h, 20 turns, log scale. Blue: replies of at most 25 words. Red: unbounded; it "
         "stopped at turn 8, when one request spent all 16,000 max_tokens and returned no text.",
     ], name="Chart caption", size=CAPTION_SIZE, color=MUTED, line=1.1)
     right = 8.35
@@ -1109,7 +1112,8 @@ def slide_output(deck: Deck) -> None:
         (3, 1): {"bold": True}, (3, 2): {"bold": True},
     })
     stat(slide, right, 4.45, X1 - right, "$0.447 → $1.115",
-         "10 turns at max: replies of at most 25 words, then unbounded", number_size=30,
+         "a separate 10-turn pair at max: replies of at most 25 words, then unbounded",
+         number_size=30,
          label_h=0.62)
     text(slide, right, 5.95, X1 - right, 0.75, [
         "Higher effort means more thinking, and thinking is output.",
@@ -1124,7 +1128,7 @@ def slide_output(deck: Deck) -> None:
         under 140 until max, then wrote about 3,400. Reply length adds output too: three pairs
         of Opus 1h runs set bounded replies, at most 25 words, against unbounded ones. At
         medium, 10 turns cost $0.092 with 24-word replies and $0.156 with 209-word replies. At
-        max, $0.447 and $1.115, as output rose from 1,978 to 5,148 tokens per request, most of
+        max, a 10-turn pair cost $0.447 and $1.115, as output rose from 1,978 to 5,148 tokens per request, most of
         it thinking. The 20-turn unbounded max run in the chart stopped at turn 8, when one
         request spent all 16,000 max_tokens and returned no text. Sending the thinking back
         as well would make an Opus max session grow 5.4 times faster and cost 41% more
@@ -1192,7 +1196,7 @@ def slide_monday(deck: Deck) -> None:
         ("Pick model and effort", " when the session starts."),
         ("Choose the TTL from the gap:", " 5m under 5 minutes, 1h up to an hour."),
         ("Compact before a break", " past the TTL; /rewind lands on a cached prefix."),
-        ("Set reply length and effort per task:", " output is never discounted."),
+        ("Set reply length and effort per task:", " the cache can’t discount output."),
         ("Leave headroom under max_tokens:", " Haiku max used 13,289 of 16,000."),
         ("Check cache_read_input_tokens", " after changing how you build prompts."),
     ]
@@ -1214,13 +1218,13 @@ def slide_monday(deck: Deck) -> None:
     text(slide, right + 0.3, CONTENT_Y + 1.6, width - 0.6, 0.7, [
         "Writes show up as ephemeral_1h_input_tokens or ephemeral_5m_input_tokens.",
     ], name="Code note", size=12, color=SOFT, line=1.1)
-    card(slide, right, 4.35, width, 1.5, name="TTL card")
-    text(slide, right + 0.3, 4.5, width - 0.6, 1.25, [
+    card(slide, right, 4.3, width, 1.72, name="TTL card")
+    text(slide, right + 0.3, 4.44, width - 0.6, 1.5, [
         para("Claude Code’s TTL", bold=True, after=4, size=SMALL_SIZE),
-        para("1h on a subscription within plan usage, 5m otherwise; "
+        para("Main conversation: 1h on a subscription within plan usage, 5m otherwise. "
              "CLAUDE_CODE_PROMPT_CACHE_TTL overrides it.", size=14),
     ], name="TTL text", line=1.08)
-    text(slide, right, 6.05, width, 0.7, [
+    text(slide, right, 6.15, width, 0.6, [
         "A broken prefix raises no error. The bill grows.",
     ], name="Warning", size=17, bold=True, color=RED, line=1.05)
     footer(slide, "README, “Choosing and checking the TTL” and “What to do”",
@@ -1248,7 +1252,7 @@ def slide_close(deck: Deck) -> None:
     columns = [
         ("76%", "less prompt spend with a 1-hour cache on Opus and Sonnet, over 20 turns"),
         ("2.6×", "what Sonnet missing the cache cost against Opus keeping it, 30 turns"),
-        ("27%", "saved by compacting on a warm cache before a lunch break"),
+        ("27%", "less than keeping the history: compact on a warm cache before a lunch break"),
     ]
     width, gap = 3.55, 0.45
     for i, (number, label) in enumerate(columns):
@@ -1264,9 +1268,9 @@ def slide_close(deck: Deck) -> None:
         Three numbers to take away. 76%: the 1-hour cache cut the prompt bill of a 20-turn
         run by 76% on Opus and Sonnet. 2.6 times: Sonnet missing its cache cost 2.6 times as
         much as Opus keeping it, over 30 turns. 27%: compacting on a warm cache before a
-        lunch break cost 27% less than keeping the history. It is all reproducible: uv run
-        cache-demo, and the README's "Run it yourself" lists every command and what it costs.
-        Questions.
+        lunch break cost 27% less than keeping the history, and 8% less than no break. You can
+        run it yourself: uv run cache-demo; the README's "Run it yourself" section lists the
+        commands. Questions.
     """)
 
 
@@ -1318,7 +1322,7 @@ def slide_not_covered(deck: Deck) -> None:
         para(run("Next: ", bold=True), "scripts/run_all_modes.sh measures 5m with the "
              "defaults, for about $0.35–0.50 (none, 5m, 1h and miss, then the report).",
              after=6),
-        para("Every paid run needs the owner’s go-ahead.", color=MUTED, size=SMALL_SIZE),
+        para("Every run calls the API and costs money.", color=MUTED, size=SMALL_SIZE),
     ], name="Next step", size=BODY_SIZE, line=1.1)
     footer(slide, "README, “What to do” and “Run it yourself”", deck.count)
     notes(slide, """
@@ -1388,8 +1392,10 @@ def build(out: Path) -> Path:
         caption=legend, source=linked,
         body="""
             Effort medium: Opus, Sonnet and Haiku in all three modes, the reply-limit runs and
-            the long Sonnet and Haiku miss runs. For each model's 20-turn runs, the dashed 1h
-            line sits lowest and the dotted miss line highest.
+            the long Sonnet and Haiku miss runs. For each model's 20-turn runs, from turn 3 or
+            4 on, the dashed 1h line sits lowest and the dotted miss line highest; at turn 2 the
+            1h line is briefly the highest, because that turn makes its first cache write at
+            twice the input price.
         """,
     )
     backup_chart(
