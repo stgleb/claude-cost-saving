@@ -528,50 +528,52 @@ class Deck:
         return slide
 
 
-def receipt(slide, x, y, w, header, rows, *, wins=None, saved_label="Saved", saved=""):
-    """The receipt card: rows of (label, sublabel or None, amount, colour), then the saving."""
-    pad = 0.28
-    height = pad + 0.45
+def receipt(slide, x, y, w, header, rows, *, wins, saved_label="Saved", saved=""):
+    """The receipt card: rows of (label, sublabel or None, amount, colour), then the saving.
+
+    Returns the card's bottom edge."""
+    pad, row_h, sub_h, gap, amount_w, saved_w = 0.25, 0.44, 0.27, 0.08, 1.9, 1.6
+    height = pad + 0.42
     for _, sub, _, _ in rows:
-        height += 0.46 + (0.3 if sub else 0) + 0.1
-    height += 0.28 + (0.5 if wins else 0) + 0.8 + pad - 0.1
+        height += row_h + (sub_h if sub else 0) + gap
+    height += 0.22 + row_h + 0.66 + pad
     card(slide, x, y, w, height, name="Receipt card")
     inner_x, inner_w = x + pad, w - 2 * pad
+    amount_x = x + w - pad - amount_w
     cy = y + pad
     text(slide, inner_x, cy, inner_w, 0.3, [header], name="Receipt header", size=12,
          bold=True, color=MUTED, spacing=1.5)
-    cy += 0.45
+    cy += 0.42
     for label, sub, amount, colour in rows:
-        text(slide, inner_x, cy + 0.05, inner_w - 1.9, 0.4, [label], name="Receipt label",
-             size=BODY_SIZE)
-        text(slide, x + w - pad - 1.9, cy, 1.9, 0.46, [amount], name="Receipt amount",
-             size=24, bold=True, font=MONO, color=colour, align="r")
-        cy += 0.46
+        text(slide, inner_x, cy + 0.06, inner_w - amount_w - 0.1, 0.36, [label],
+             name="Receipt label", size=BODY_SIZE)
+        text(slide, amount_x, cy, amount_w, row_h, [amount], name="Receipt amount", size=24,
+             bold=True, font=MONO, color=colour, align="r", line=1.0)
+        cy += row_h
         if sub:
-            text(slide, inner_x, cy, inner_w, 0.3, [sub], name="Receipt sublabel",
+            text(slide, inner_x, cy - 0.04, inner_w, sub_h, [sub], name="Receipt sublabel",
                  size=CAPTION_SIZE, color=MUTED)
-            cy += 0.3
-        cy += 0.1
-    dashed_rule(slide, inner_x, cy + 0.1, inner_w, name="Receipt rule")
-    cy += 0.28
-    if wins:
-        text(slide, inner_x, cy + 0.06, inner_w - 1.9, 0.4, [wins[0]], name="Receipt label",
-             size=SMALL_SIZE + 1)
-        text(slide, x + w - pad - 1.9, cy, 1.9, 0.45, [wins[1]], name="Receipt amount",
-             size=20, bold=True, font=MONO, align="r")
-        cy += 0.5
-    text(slide, inner_x, cy + 0.2, inner_w - 2.0, 0.45, [saved_label], name="Receipt label",
-         size=BODY_SIZE, bold=True)
-    text(slide, x + w - pad - 2.2, cy - 0.05, 2.2, 0.8, [saved], name="Receipt saving",
-         size=44, bold=True, color=GREEN, align="r")
+            cy += sub_h
+        cy += gap
+    dashed_rule(slide, inner_x, cy + 0.08, inner_w, name="Receipt rule")
+    cy += 0.22
+    text(slide, inner_x, cy + 0.08, inner_w - amount_w - 0.1, 0.34, [wins[0]],
+         name="Receipt label", size=SMALL_SIZE + 1)
+    text(slide, amount_x, cy, amount_w, row_h, [wins[1]], name="Receipt amount", size=20,
+         bold=True, font=MONO, align="r", line=1.0)
+    cy += row_h
+    text(slide, inner_x, cy + 0.17, inner_w - saved_w - 0.1, 0.4, [saved_label],
+         name="Receipt label", size=BODY_SIZE, bold=True)
+    text(slide, x + w - pad - saved_w, cy, saved_w, 0.66, [saved], name="Receipt saving",
+         size=40, bold=True, color=GREEN, align="r", line=1.0)
     return y + height
 
 
 def stat(slide, x, y, w, number, label, *, number_size=48, colour=INK, label_colour=MUTED,
          label_size=SMALL_SIZE, label_h=0.6, name="Stat"):
-    number_h = number_size / 72 * 1.15
+    number_h = number_size / 72 * 1.22
     text(slide, x, y, w, number_h, [number], name=f"{name} number", size=number_size,
-         bold=True, color=colour)
+         bold=True, color=colour, line=1.0)
     text(slide, x, y + number_h, w, label_h, [label], name=f"{name} label", size=label_size,
          color=label_colour)
     return y + number_h + label_h
@@ -608,7 +610,8 @@ def slide_title(deck: Deck, facts: dict) -> None:
 
 def slide_quote(deck: Deck) -> None:
     slide = deck.slide(dark=True)
-    text(slide, 0.95, 0.55, 2.0, 2.0, ["“"], name="Quote mark", size=160, font=HEAD,
+    # The mark's visible top lines up with the quote's first line; its box stays left of it.
+    text(slide, 0.55, 1.64, 1.0, 2.25, ["“"], name="Quote mark", size=140, font=HEAD,
          bold=True, color=GREEN_ON_DARK, line=1.0)
     set_title(slide, QUOTE, x=1.6, y=1.95, w=10.4, h=2.5, size=40, italic=True, bold=False,
               color=WHITE, line=1.12)
@@ -770,11 +773,11 @@ def slide_prices(deck: Deck) -> None:
          ["The same 50-turn Opus session"], name="Session head", size=SMALL_SIZE + 1,
          color=SOFT, bold=True)
     text(slide, x + 0.35, 2.75, w - 0.7, 0.8, ["$22.96"], name="Session without", size=44,
-         bold=True, color=WHITE)
+         bold=True, color=WHITE, line=1.0)
     text(slide, x + 0.35, 3.5, w - 0.7, 0.4, ["without cache reads"], name="Session label",
          size=SMALL_SIZE, color=SOFT)
     text(slide, x + 0.35, 4.2, w - 0.7, 0.95, ["$3.34"], name="Session with", size=60,
-         bold=True, color=GREEN_ON_DARK)
+         bold=True, color=GREEN_ON_DARK, line=1.0)
     text(slide, x + 0.35, 5.15, w - 0.7, 0.4, ["with them"], name="Session label",
          size=SMALL_SIZE, color=SOFT)
     text(slide, x + 0.35, 5.95, w - 0.7, 0.5, ["$22.96 is computed from the recorded tokens"],
@@ -802,7 +805,7 @@ def slide_experiment(deck: Deck, facts: dict) -> None:
         "come to the end: then stop.”",
     ], name="Epigraph", size=SMALL_SIZE, italic=True, font=HEAD, color=MUTED)
     code = {"font": MONO, "bold": True}
-    table(slide, X0, 2.05, [1.25, 3.05, 3.6], [
+    table(slide, X0, 2.05, [1.2, 3.0, 3.5], [
         ["Mode", "The request carries", "The prompt costs"],
         ["none", "no cache marker", "every token at the input price"],
         ["5m", "one marker on the newest message", "reads at 0.05× (Haiku 0.1×), "
@@ -814,10 +817,10 @@ def slide_experiment(deck: Deck, facts: dict) -> None:
         **{(r, 0): code for r in range(1, 5)},
         (4, 2): {"color": RED, "bold": True},
     })
-    text(slide, X0, 6.4, 7.9, 0.3, [
+    text(slide, X0, 6.4, 7.7, 0.3, [
         "No 5m runs yet: its figures in this talk are computed, not measured.",
     ], name="Table caption", size=CAPTION_SIZE, color=MUTED)
-    right = 8.95
+    right = 8.75
     y = stat(slide, right, 2.05, X1 - right, "36",
              "grid runs: 3 models × 4 efforts × none, 1h, miss; 20 turns each",
              label_h=0.62, number_size=44)
@@ -920,8 +923,8 @@ def slide_three_bills(deck: Deck, facts: dict) -> None:
     """)
 
 
-SHOWCASE_CHART = (X0, CONTENT_Y - 0.05, 7.05, 5.0)
-RECEIPT_X = 7.95
+SHOWCASE_CHART = (X0, CONTENT_Y - 0.05, 6.6, 5.0)
+RECEIPT_X = 7.6
 RECEIPT_W = X1 - RECEIPT_X
 
 
@@ -934,7 +937,7 @@ def showcase(deck: Deck, *, label, title, image, alt, header, rows, wins, saved,
             align="l")
     bottom = receipt(slide, RECEIPT_X, CONTENT_Y, RECEIPT_W, header, rows, wins=wins,
                      saved=saved, saved_label=saved_label)
-    text(slide, RECEIPT_X, bottom + 0.22, RECEIPT_W, CONTENT_BOTTOM - bottom - 0.2,
+    text(slide, RECEIPT_X, bottom + 0.25, RECEIPT_W, CONTENT_BOTTOM - bottom - 0.25,
          facts_text, name="Facts", size=SMALL_SIZE, line=1.12)
     footer(slide, source, deck.count)
     notes(slide, body)
@@ -953,8 +956,7 @@ def slide_model_choice(deck: Deck) -> None:
         ],
         wins=("Cache wins from", "turn 9"), saved="61%",
         facts_text=[
-            "Each missed turn writes its whole, growing prompt at twice the input price, so "
-            "the cost curves up.",
+            "Each missed turn writes its whole, growing prompt at twice the input price.",
         ],
         source="Measured 2026-12-11 · README, “A bigger model with a cache, or a "
         "smaller one without”",
@@ -986,9 +988,9 @@ def slide_long_prompts(deck: Deck) -> None:
         ],
         wins=("Cache wins from", "turn 38"), saved="21%",
         facts_text=[
-            para("At turn 23 Haiku’s prompt passes 100K tokens, and the whole request is "
-                 "billed at 5× its base rates.", after=8),
-            "With its cache, Haiku was the cheapest grid run: $0.0031.",
+            para("Turn 23: past 100K tokens, Haiku bills the whole request at 5× its rates.",
+                 after=6),
+            "Haiku with its cache: $0.0031, the cheapest grid run.",
         ],
         source="Measured 2026-12-11 · README, “A bigger model with a cache, or a "
         "smaller one without”",
@@ -1014,15 +1016,15 @@ def slide_price_per_token(deck: Deck) -> None:
         image="compare_fable-high-1h_vs_opus-high-miss_chunk12382.png",
         alt="Fable 5.2 high 1h vs Opus 5.5 high miss, the whole book in 12 turns: Fable "
         "cheaper from turn 3",
-        header="RECEIPT · THE WHOLE BOOK IN 12 TURNS",
+        header="RECEIPT · WHOLE BOOK, 12 TURNS",
         rows=[
             ("With a cache", "Fable 5.2 · high · 1h", "$1.023", INK),
             ("Without", "Opus 5.5 · high · miss", "$2.915", RED),
         ],
         wins=("Cache wins from", "turn 3"), saved="65%",
         facts_text=[
-            para("Fable lists at twice Opus for input, writes and output. A cache read costs "
-                 "$0.20 per million on both.", after=10),
+            para("Fable lists at twice Opus, but a cache read costs $0.20 per million on "
+                 "both.", after=6),
             para("“Curiouser and curiouser!” cried Alice.", italic=True, font=HEAD,
                  color=MUTED, size=14),
         ],
@@ -1050,7 +1052,7 @@ def slide_lunch_break(deck: Deck) -> None:
         title="Lunch break: compact while it’s warm",
         image="idle_break_measured_claude-opus-5-5_xhigh_1h_chunk12000_turns50_break25.png",
         alt="Measured: a lunch break after turn 25 of 50",
-        header="RECEIPT · 50 TURNS, CACHE LOST AFTER 25",
+        header="RECEIPT · 50 TURNS, BREAK AFTER 25",
         rows=[
             ("No break", None, "$3.34", INK),
             ("Keep the history", None, "$4.20", RED),
@@ -1059,9 +1061,9 @@ def slide_lunch_break(deck: Deck) -> None:
         wins=("Below no-break from", "turn 37"), saved="27%",
         saved_label="Saved vs keeping",
         facts_text=[
-            para("Keep’s turn 26 rewrote 114,580 tokens: $0.92, against $0.06 on a warm "
-                 "cache.", after=8),
-            "The summary request read 110,365 cached tokens for $0.02.",
+            para("Keep’s turn 26 wrote 114,580 tokens: $0.92 (on a warm cache, $0.06).",
+                 after=6),
+            "The summary read 110,365 cached tokens: $0.02.",
         ],
         source="Measured 2026-12-12 · README, “A lunch break: compact while the cache "
         "is warm”",
@@ -1088,12 +1090,12 @@ def slide_output(deck: Deck) -> None:
     slide = deck.slide()
     set_title(slide, "Output: the part the cache can’t touch")
     picture(slide, IMAGES / "compare_opus-max-1h_bounded_vs_unbounded_chunk1470.png",
-            X0, CONTENT_Y - 0.05, 7.4, 4.55,
+            X0, CONTENT_Y - 0.05, 7.2, 4.4,
             alt="Opus max, 1h: bounded replies vs unbounded replies, which stopped at turn 8",
             name="Chart: bounded vs unbounded at max", align="l")
-    text(slide, X0, 6.05, 7.4, 0.65, [
-        "Opus 5.5 max, 1h. Blue: replies of at most 25 words. Red: unbounded; it stopped at "
-        "turn 8, when one request spent all 16,000 max_tokens and returned no text.",
+    text(slide, X0, 6.15, 7.2, 0.55, [
+        "Opus 5.5 max, 1h, log scale. Blue: replies of at most 25 words. Red: unbounded; it "
+        "stopped at turn 8, when one request spent all 16,000 max_tokens and returned no text.",
     ], name="Chart caption", size=CAPTION_SIZE, color=MUTED, line=1.1)
     right = 8.35
     text(slide, right, CONTENT_Y, X1 - right, 0.35, ["Total cost against no cache"],
