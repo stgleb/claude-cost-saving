@@ -129,6 +129,10 @@ scripts/run_all_modes.sh   runs the four modes, then the report
 images/                    PNGs from plot_costs.py (cumulative_cost_<effort>.png, _all.png)
                            and cache-demo-idle-break (idle_break_measured_*.png); projection
                            charts from cache-demo-idle-projection are not committed
+presentation/              the talk deck: build_deck.py writes cache-invalidation-priced.pptx
+                           from README.md and data/, check_deck.py checks it (uv scripts,
+                           python-pptx, no API call); assets/ holds the two README pictures
+                           hosted elsewhere; its README.md has the build and check steps
 tests/            one test file per module; conftest.py has FakeClient (records each
                   messages.create call, replies with real anthropic.types.Message objects),
                   make_message() and a small `book` fixture
