@@ -4,7 +4,7 @@ This file records what changed and why. It opens with a hand-off for whoever pic
 next, human or agent. `AGENTS.md` lists the commands and rules, and `architecture.md` explains the
 design.
 
-## Hand-off (2026-12-12)
+## Hand-off (2026-12-13)
 
 Update this section whenever the state below changes.
 
@@ -47,6 +47,11 @@ Update this section whenever the state below changes.
   exported key wins over `.env`. Ask the owner which key to bill before a paid run. On 2026-12-12
   the owner gave a different key in the chat; a free Models API call accepted it. Pass it inline,
   never store it.
+- Branch `presentation` (not merged, not pushed) holds the talk deck in `presentation/`.
+  `build_deck.py` writes `cache-invalidation-priced.pptx` from `README.md` and `data/`, and
+  `check_deck.py` checks it. Rebuild the deck after new runs or README changes. The deck counts
+  all 55 runs in `data/` ($39.35). The README headline and the `data/` line above say 51 runs
+  ($33.20) because they leave out the four Fable 5.2 comparison runs from 2026-12-12 ($6.16).
 
 ### Waiting on the project owner
 
@@ -98,6 +103,15 @@ unless asked.
   one-column legend can show, so entries at the top and bottom are clipped.
 
 ### Added
+
+- `presentation/`: "Cache invalidation, priced", a talk for engineers who use Claude Code or the
+  API. `build_deck.py` (a uv script using python-pptx) writes `cache-invalidation-priced.pptx`:
+  15 main slides built on five measured showcases, then 7 backup slides, each with speaker notes.
+  It reads the run count, the total and the data for two native charts from `data/`, and stops if
+  `data/` no longer matches the README figures the slides quote. `check_deck.py` checks the deck
+  against `README.md`: the slide count, Phil Karlton's quote, every README picture, titles,
+  notes, slide edges and minimum font size. `assets/` holds the two README pictures that are
+  hosted elsewhere. No code changes, no paid runs.
 
 - `caching.md`: Claude's prompt caching docs, fetched on 2026-12-12, checked against the runs in
   `data/`. It covers why the cache is needed, what it holds (the KV cache of the prompt prefix),
