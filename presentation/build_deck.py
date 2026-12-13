@@ -630,11 +630,12 @@ def slide_resend(deck: Deck, facts: dict) -> None:
     slide = deck.slide()
     set_title(slide, "Every turn pays for the whole history again")
     run_turns = turns(facts["resend"])
-    history = [entry["usage"]["cache_read_tokens"] for entry in run_turns]
-    new = [
-        entry["usage"]["cache_write_tokens"] + entry["usage"]["input_tokens"]
-        for entry in run_turns
-    ]
+    # Each request starts with the previous request's whole prompt; the rest is the reply to
+    # it plus the new passage. Counted from prompt sizes, so it holds with or without a cache
+    # (turn 1's 479-token prompt was under the 512-token minimum and was never cached).
+    prompts = [entry["usage"]["prompt_tokens"] for entry in run_turns]
+    history = [0] + prompts[:-1]
+    new = [prompt - before for prompt, before in zip(prompts, history)]
     data = CategoryChartData()
     data.categories = [str(entry["iteration"]) for entry in run_turns]
     data.add_series("History sent again", history, number_format="#,##0")
@@ -678,10 +679,11 @@ def slide_resend(deck: Deck, facts: dict) -> None:
         again, and the model processes all of it again. Output turns into input: the reply to
         turn n goes back as history in request n+1, so you pay for it once as output and
         again as input on every later turn. The chart is a real 20-turn run: blue is history
-        sent again, orange is what is new. Added up, the 20 requests sent 10.6 times their last
-        prompt; our 50-turn runs reached 25.4 times. Without a cache every blue token is
-        billed at the full input price. Source: README, "Why a long conversation needs a
-        cache"; token counts from the Opus medium 1h run. Values: {tokens_table}.
+        sent again (the previous request's whole prompt), orange is new (the reply to it plus
+        the next passage). Added up, the 20 requests sent 10.6 times their last prompt; our
+        50-turn runs reached 25.4 times. Without a cache every blue token is billed at the
+        full input price. Source: README, "Why a long conversation needs a cache"; prompt
+        sizes from the Opus medium 1h run. Values: {tokens_table}.
     """)
 
 
@@ -858,7 +860,7 @@ def slide_three_bills(deck: Deck, facts: dict) -> None:
     data = CategoryChartData()
     data.categories = [f"{names[m]}  ${modes[m]['total']:.2f}" for m in order]
     for label, values in parts.items():
-        data.add_series(label, values, number_format='"$"0.000')
+        data.add_series(label, [round(v, 4) for v in values], number_format='"$"0.000')
     frame = slide.shapes.add_chart(
         XL_CHART_TYPE.BAR_STACKED, Inches(X0), Inches(CONTENT_Y), Inches(7.95), Inches(4.65),
         data,
