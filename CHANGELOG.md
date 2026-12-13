@@ -47,11 +47,13 @@ Update this section whenever the state below changes.
   exported key wins over `.env`. Ask the owner which key to bill before a paid run. On 2026-12-12
   the owner gave a different key in the chat; a free Models API call accepted it. Pass it inline,
   never store it.
-- Branch `presentation` (not merged, not pushed) holds the talk deck in `presentation/`.
-  `build_deck.py` writes `cache-invalidation-priced.pptx` from `README.md` and `data/`, and
-  `check_deck.py` checks it. Rebuild the deck after new runs or README changes. The deck counts
-  all 55 runs in `data/` ($39.35). The README headline and the `data/` line above say 51 runs
-  ($33.20) because they leave out the four Fable 5.2 comparison runs from 2026-12-12 ($6.16).
+- On 2026-12-13 branch `presentation` was merged into `main` and pushed. It adds the talk deck in
+  `presentation/`: `build_deck.py` writes `cache-invalidation-priced.pptx` from `README.md` and
+  `data/`, and `check_deck.py` checks it. Rebuild the deck after new runs or README changes. Text
+  fit was measured with the real font metrics, but nobody has looked at the rendered slides yet,
+  and there is no PDF: macOS refused to let Terminal control Keynote. The deck counts all 55 runs
+  in `data/` ($39.35). The README headline and the `data/` line above say 51 runs ($33.20)
+  because they leave out the four Fable 5.2 comparison runs from 2026-12-12 ($6.16).
 
 ### Waiting on the project owner
 
