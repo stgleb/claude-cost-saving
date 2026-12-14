@@ -11,25 +11,6 @@ Prompt caching on Claude, measured
 : Phil Karlton's joke names two hard things. We won't solve naming: the tool is called cache-demo. This talk prices the other one.
 : While the cache stays valid, you pay a fraction of the input price for most of every request. Invalidate it, and you pay to write everything after the change again: 1.25 times the input price with the 5-minute cache, 2 times with the 1-hour cache. Nothing raises an error.
 
-## Every turn pays for the whole history again
-
-- The API keeps no state, so each turn sends the whole conversation again. Our <span style="white-space: nowrap">20-turn</span> runs sent 10.6 times their last prompt.
-- A cache charges a token once to write it (1.25× the input price for 5 minutes, 2× for an hour), then 0.05× per read (Haiku 0.1×).
-
-<table style="font-size: 22px; line-height: 28px">
-<caption style="caption-side: bottom; color: #666; padding-top: 10px">Prompt cost of one 20-turn run. Effort moved it by 2.1% or less.</caption>
-<tr><th>Model</th><th>No cache</th><th>1-hour cache</th><th>Miss every turn</th><th>Cache saves</th><th>Miss adds</th></tr>
-<tr><td>Opus 5.5</td><td>$0.350–0.352</td><td>$0.0842–0.0844</td><td>$0.696–0.701</td><td>76%</td><td>99%</td></tr>
-<tr><td>Sonnet 5.5</td><td>$0.175–0.177</td><td>$0.0419–0.0428</td><td>$0.348–0.352</td><td>76%</td><td>99%</td></tr>
-<tr><td>Haiku 5.5</td><td>$0.0087–0.0088</td><td>$0.0025</td><td>$0.0173–0.0175</td><td>71%</td><td>99%</td></tr>
-</table>
-
-: The API keeps no state between requests. Each turn sends the whole conversation again, and the model processes all of it again. The reply to turn n goes back as history in request n+1, so you pay for it once as output and again as input on every later turn. Our 20-turn runs sent 10.6 times their last prompt, the 50-turn runs 25.4 times.
-: Prices in USD per million tokens, from the pricing page as of 2026-12-11. Opus 5.5: input 4.00, 5-minute write 5.00, 1-hour write 8.00, cache read 0.20, output 20.00. Sonnet 5.5: 2.00, 2.50, 4.00, 0.10, 10.00. Haiku 5.5: 0.10, 0.125, 0.20, 0.01, 0.50. A 5-minute write pays for itself after one read; a 1-hour write needs two.
-: On Opus, a token added at turn 25 of 50 costs $104 per million over the session without a cache and $13 with the 1-hour cache (computed). The 50-turn lunch-break session cost $3.34; without cache reads, the same tokens would cost $22.96 (computed).
-: The table comes from the grid: Opus, Sonnet and Haiku 5.5 at efforts medium, high, xhigh and max, 36 runs of 20 turns with 1,024-character passages, for $9.47. It skips Opus max with misses and adds one Haiku low run with misses. No cache sends no cache marker. The 1-hour cache puts one marker with a 1h TTL on the newest message. Miss every turn uses the same marker but changes a session id on the system prompt's first line every turn, so each request writes its whole prompt again at twice the input price.
-: In a 1-hour run, cache reads supplied 90% of the prompt tokens. Haiku saves less because its reads cost 0.1 times the input price, against 0.05 for Opus and Sonnet. Missing every turn paid 1.98 to 1.99 times what no cache paid for the prompt. On total cost, the 1-hour cache came first, no cache second and misses last in all 11 cells that ran the three modes.
-
 ## What the cache stores: the prefill
 
 Prefill computes a key and a value for every prompt token. Prompt caching keeps them after the request, so the next request with the same prefix pays the read price.
@@ -52,6 +33,35 @@ One changed byte invalidates everything after it. Switching models, toggling fas
 : The API reads a request as tools, then system, then messages. Claude Code fills that order in three layers, the least changing first: the system prompt (core instructions, tool definitions), project context (CLAUDE.md, auto memory, unscoped rules), then the conversation. Change one layer, and the next request recomputes it and every layer after it, as turn 4 in the diagram shows.
 : These make the next turn miss part or all of the cache: switching models, including opusplan toggles, skills that set a model, and automatic fallback; changing effort, except on Fable 5.1 or later and the 5.5 models with an API key or a subscription; turning fast mode on or off; adding or removing tools that load upfront, such as connecting an MCP server, enabling a plugin that brings one, or denying a whole tool (tool search, the default, keeps the list fixed); /compact, which replaces the history with a summary; removing the oldest images and PDFs once a request would pass the limit; upgrading Claude Code, when the new version changes the system prompt or tools.
 : These keep the cache: editing files or CLAUDE.md mid-session, changing permission mode or output style, invoking skills or commands, /recap, /rewind and spawning subagents.
+
+## Every turn pays for the whole history again
+
+<style>table.prices { margin-top: 24px; font-size: 20px; line-height: 26px } table.prices td, table.prices th { padding: 4px 10px } table.prices caption { caption-side: bottom; color: #666; padding-top: 6px }</style>
+
+Each turn sends the whole conversation again: our <span style="white-space: nowrap">20-turn</span> runs sent 10.6 times their last prompt. A cache charges a token once to write it, then a fraction per read.
+
+<table class="prices">
+<caption>USD per million tokens, Claude pricing page as of 2026-12-11. Haiku 5.5 bills the whole request at five times these rates once the prompt passes 100,000 tokens.</caption>
+<tr><th>Model</th><th>Input</th><th>5-minute write (1.25×)</th><th>1-hour write (2×)</th><th>Cache read</th><th>Output</th></tr>
+<tr><td>Fable 5.2</td><td>8.00</td><td>10.00</td><td>16.00</td><td>0.20</td><td>40.00</td></tr>
+<tr><td>Opus 5.5</td><td>4.00</td><td>5.00</td><td>8.00</td><td>0.20</td><td>20.00</td></tr>
+<tr><td>Sonnet 5.5</td><td>2.00</td><td>2.50</td><td>4.00</td><td>0.10</td><td>10.00</td></tr>
+<tr><td>Haiku 5.5</td><td>0.10</td><td>0.125</td><td>0.20</td><td>0.01</td><td>0.50</td></tr>
+</table>
+
+<table class="prices">
+<caption>Prompt cost of one 20-turn run. Effort moved it by 2.1% or less.</caption>
+<tr><th>Model</th><th>No cache</th><th>1-hour cache</th><th>Miss every turn</th><th>Cache saves</th><th>Miss adds</th></tr>
+<tr><td>Opus 5.5</td><td>$0.350–0.352</td><td>$0.0842–0.0844</td><td>$0.696–0.701</td><td>76%</td><td>99%</td></tr>
+<tr><td>Sonnet 5.5</td><td>$0.175–0.177</td><td>$0.0419–0.0428</td><td>$0.348–0.352</td><td>76%</td><td>99%</td></tr>
+<tr><td>Haiku 5.5</td><td>$0.0087–0.0088</td><td>$0.0025</td><td>$0.0173–0.0175</td><td>71%</td><td>99%</td></tr>
+</table>
+
+: The API keeps no state between requests. Each turn sends the whole conversation again, and the model processes all of it again. Our 20-turn runs sent 10.6 times their last prompt, the 50-turn runs 25.4 times.
+: A 5-minute write costs 1.25 times the input price and pays for itself after one read; a 1-hour write costs twice the input price and needs two. Fable 5.2 costs twice as much as Opus 5.5 per token, but its cache read costs the same $0.20 per million.
+: On Opus, a token added at turn 25 of 50 costs $104 per million over the session without a cache and $13 with the 1-hour cache (computed). The 50-turn lunch-break session cost $3.34; without cache reads, the same tokens would cost $22.96 (computed).
+: The lower table comes from the grid: Opus, Sonnet and Haiku 5.5 at efforts medium, high, xhigh and max, 36 runs of 20 turns with 1,024-character passages, for $9.47. It skips Opus max with misses and adds one Haiku low run with misses. No cache sends no cache marker. The 1-hour cache puts one marker with a 1h TTL on the newest message. Miss every turn uses the same marker but changes a session id on the system prompt's first line every turn, so each request writes its whole prompt again at twice the input price.
+: In a 1-hour run, cache reads supplied 90% of the prompt tokens. Haiku saves less because its reads cost 0.1 times the input price, against 0.05 for Opus and Sonnet. Missing every turn paid 1.98 to 1.99 times what no cache paid for the prompt. On total cost, the 1-hour cache came first, no cache second and misses last in all 11 cells that ran the three modes.
 
 ## Opus with a cache beats Sonnet without
 
