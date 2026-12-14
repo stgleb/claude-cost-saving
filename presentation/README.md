@@ -35,10 +35,12 @@ read.
 
 ## Pictures from elsewhere
 
-`assets/` holds the two README pictures that don't live in `../images/`:
+`assets/` holds the two README pictures that don't live in `../images/`, and the picture that
+opens the Go present deck:
 
 | File | Source |
 |---|---|
+| `2-hard-things.jpg` | Picture from karlton.org, downloaded on 2026-12-14 from `https://www.karlton.org/wp-content/uploads/2017/12/2-hard-things.jpg`. Only the Go present deck uses it |
 | `kv-caching-nvidia.png` | Figure from NVIDIA's [Mastering LLM Techniques: Inference Optimization](https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/), downloaded on 2026-12-13 from `https://developer-blogs.nvidia.com/wp-content/uploads/2023/11/key-value-caching_.png` |
 | `prompt-caching-prefix.svg` | Diagram from [How Claude Code uses prompt caching](https://code.claude.com/docs/en/prompt-caching), downloaded on 2026-12-13. This is the light version; the README embeds the dark one |
 | `prompt-caching-prefix.png` | The SVG above, rasterised at 3× for the slides |
