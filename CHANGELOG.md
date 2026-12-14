@@ -117,9 +117,9 @@ unless asked.
   shows the seven pictures `README.md` embeds, in README order, with the figures in speaker
   notes. `presentation/go.mod` pins present to golang.org/x/tools v0.49.0, the newest release that
   builds with Go 1.25, so `go -C presentation tool present -notes -play=false` serves the deck at
-  http://127.0.0.1:3999/cache-invalidation-priced.slide. present serves only `presentation/`,
-  which keeps `.env` out of reach; `presentation/images` links to `../images` for the charts. The
-  PowerPoint deck is unchanged. No code changes, no paid runs.
+  http://127.0.0.1:3999/cache-invalidation-priced.slide. present runs in `presentation/`, so it
+  never serves `.env`; `presentation/images` links to `../images` for the charts. The PowerPoint
+  deck is unchanged. No code changes, no paid runs.
 
 - `presentation/`: "Cache invalidation, priced", a talk for engineers who use Claude Code or the
   API. `build_deck.py` (a uv script using python-pptx) writes `cache-invalidation-priced.pptx`:

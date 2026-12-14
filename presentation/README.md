@@ -60,7 +60,11 @@ present serves every file under the directory it runs in. `go -C presentation` r
 `presentation/`; run in the repository root, it would also serve `.env` and your API key.
 `images` is a symlink to `../images`, which lets the slide show the README's charts without
 copies; a checkout without symlinks shows the five charts as broken images. Keep present on its
-default address, 127.0.0.1: crafted URLs make it list directory names above its root.
+default address, 127.0.0.1. It accepts `%2e%2e` in a URL, so a crafted request can make it list
+folders anywhere on disk, render any `.slide` or `.article` file and show whether a file exists.
+Browsers rewrite `%2e%2e` before they send a request, so a web page can't do this, but a program
+on your machine can. Every other file still comes only from `presentation/` and the charts in
+`images`, so `.env` stays out of reach.
 
 The file uses present's Markdown mode, which has no table syntax, so the table on slide 3 is
 HTML. Speaker notes are lines that start with `: `, one paragraph per line. present inserts them
