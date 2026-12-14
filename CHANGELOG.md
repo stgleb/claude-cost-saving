@@ -58,7 +58,7 @@ Update this section whenever the state below changes.
   tool: `presentation/cache-invalidation-priced.slide`, 12 slides, served with
   `go -C presentation tool present -notes -play=false`. Its figures come from `README.md` alone,
   so it says 51 runs and $33.20. Headless Chrome screenshots of all 12 slides were checked for
-  fit. The branch isn't merged into `main` yet.
+  fit.
 
 ### Waiting on the project owner
 
