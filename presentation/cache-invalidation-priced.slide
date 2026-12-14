@@ -57,8 +57,10 @@ An entry belongs to one model and expires 5 minutes or 1 hour after its last use
 </ul></td></tr>
 </table>
 
-: Each action on the left changes a layer of the request, so the next request recomputes that layer and every layer after it. Nothing raises an error; the bill grows.
+: Each action on the left changes a layer of the request, so the next request recomputes that layer and every layer after it. Nothing raises an error; the bill grows. Check cache_read_input_tokens after you change how you build prompts.
 : Tool search, the default, keeps the tool list fixed, so only tools that load upfront change it.
+: Choose the TTL from the gap between requests: 5m under 5 minutes, 1h up to an hour.
+: Claude Code's main conversation gets the 1-hour TTL on a subscription within plan usage and the 5-minute TTL otherwise; CLAUDE_CODE_PROMPT_CACHE_TTL overrides it. Claude Code reports cache writes under ephemeral_1h_input_tokens or ephemeral_5m_input_tokens: run claude -p "hello" --output-format json and read .usage.cache_creation with jq.
 
 ## Every turn pays for the whole history again
 
@@ -142,17 +144,5 @@ Output, thinking included, never comes from the cache. A 1-hour run cost 0.28–
 : No break cost $3.34. Keep: turn 26 writes the whole history again, 114,580 tokens for $0.92, against $0.06 on a warm cache; $4.20 in all, 1.26 times no-break.
 : Compact: before the break, a summary made on the warm cache replaces the history. The summary request read 110,365 cached tokens for $0.02 and cost $0.19 in all, $0.16 of it for 8,212 output tokens: 3,048 of thinking and a 2,364-word summary, where we asked for 1,500 words. Turn 26 then sent 9,428 tokens, and compact's running total dropped below no-break's at turn 37. Compact cost $3.08: 27% less than keeping the history and 8% less than no break.
 : cache-demo-idle-projection reproduces these totals within 1.2% and finds compacting cheaper than keeping while the summary stays under about 40,500 tokens (computed). Claude Code's /compact works the same way: on a warm cache its summary request reads the history from the cache, and after a break past the TTL it processes the whole history again.
-
-## What to do on Monday
-
-- Keep each request a byte-for-byte prefix of the next, and mark the newest block.
-- Pick the model and effort when the session starts.
-- Choose the TTL from the request gap: `5m` under 5 minutes, `1h` up to an hour.
-- Compact before a break past the TTL. In Claude Code, `/rewind` drops a dead end and lands on a cached prefix.
-- Set reply length and effort per task: the cache can't discount output.
-- Leave headroom under `max_tokens`. Haiku `max` used <span style="white-space: nowrap">13,289 of 16,000 on one request</span>.
-- Check `cache_read_input_tokens` after you change how you build prompts. A broken prefix raises no error; the bill grows.
-
-: Claude Code's main conversation gets the 1-hour TTL on a subscription within plan usage and the 5-minute TTL otherwise; CLAUDE_CODE_PROMPT_CACHE_TTL overrides it. Claude Code reports cache writes under ephemeral_1h_input_tokens or ephemeral_5m_input_tokens: run claude -p "hello" --output-format json and read .usage.cache_creation with jq.
 : Not covered by these runs: the 5m TTL, gaps over 5 minutes, time to first token, tools, images, several cache markers, replayed thinking, and repeat runs per grid cell.
 : Run it yourself: uv run --env-file .env cache-demo. Every run calls the API and costs money. uv run cache-demo-report and uv run cache-demo-idle-projection are free.
