@@ -25,14 +25,40 @@ Prefill computes a key and a value for every prompt token. Prompt caching keeps 
 
 ## Cache invalidation in practice
 
-One changed byte invalidates everything after it. Switching models, toggling fast mode, changing upfront tools and `/compact` all break the cache.
+One changed byte invalidates everything after it.
 
 .image assets/prompt-caching-prefix.svg 400 _
 .caption Diagram from [[https://code.claude.com/docs/en/prompt-caching][How Claude Code uses prompt caching]]
 
 : The API reads a request as tools, then system, then messages. Claude Code fills that order in three layers, the least changing first: the system prompt (core instructions, tool definitions), project context (CLAUDE.md, auto memory, unscoped rules), then the conversation. Change one layer, and the next request recomputes it and every layer after it, as turn 4 in the diagram shows.
-: These make the next turn miss part or all of the cache: switching models, including opusplan toggles, skills that set a model, and automatic fallback; changing effort, except on Fable 5.1 or later and the 5.5 models with an API key or a subscription; turning fast mode on or off; adding or removing tools that load upfront, such as connecting an MCP server, enabling a plugin that brings one, or denying a whole tool (tool search, the default, keeps the list fixed); /compact, which replaces the history with a summary; removing the oldest images and PDFs once a request would pass the limit; upgrading Claude Code, when the new version changes the system prompt or tools.
-: These keep the cache: editing files or CLAUDE.md mid-session, changing permission mode or output style, invoking skills or commands, /recap, /rewind and spawning subagents.
+
+## When the cache gets invalidated
+
+An entry belongs to one model and expires 5 minutes or 1 hour after its last use. Before that, in Claude Code:
+
+<style>table.breaks { margin-top: 24px; font-size: 21px; line-height: 28px } table.breaks td, table.breaks th { padding: 8px 14px } table.breaks ul { margin-top: 0 } table.breaks li { margin-bottom: 6px }</style>
+
+<table class="breaks">
+<tr><th style="width: 60%">Misses part or all of the cache</th><th>Keeps the cache</th></tr>
+<tr><td><ul>
+<li>Switching models, including opusplan toggles, skills that set a model, and automatic fallback</li>
+<li>Changing effort, except on Fable 5.1 or later and the 5.5 models with an API key or a subscription</li>
+<li>Turning fast mode on or off</li>
+<li>Adding or removing tools that load upfront: an MCP server, a plugin that brings one, denying a whole tool</li>
+<li><code>/compact</code>, which replaces the history with a summary</li>
+<li>Removing the oldest images and PDFs once a request would pass the limit</li>
+<li>Upgrading Claude Code, when the new version changes the system prompt or tools</li>
+</ul></td><td><ul>
+<li>Editing files or CLAUDE.md <span style="white-space: nowrap">mid-session</span></li>
+<li>Changing permission mode or output style</li>
+<li>Invoking skills or commands</li>
+<li><code>/recap</code> and <code>/rewind</code></li>
+<li>Spawning subagents</li>
+</ul></td></tr>
+</table>
+
+: Each action on the left changes a layer of the request, so the next request recomputes that layer and every layer after it. Nothing raises an error; the bill grows.
+: Tool search, the default, keeps the tool list fixed, so only tools that load upfront change it.
 
 ## Every turn pays for the whole history again
 
