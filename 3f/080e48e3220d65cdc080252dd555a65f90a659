@@ -1,0 +1,22 @@
+presentation/cache-invalidation-priced.slide
+  s_0942b8e31c4ad1::t_56568108987372 18,39,49,60,67,75,95,106-107
+  s_0942b8e31c4ad1::t_e3396a85868ce9 1-17,19-38,40-48,50-59,61-66,68-74,76-94,96-105,108-114
+presentation/images
+  s_0942b8e31c4ad1::t_6d5dcafc3e7fa9 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3f080e48e3220d65cdc080252dd555a65f90a659",
+  "prompts": {},
+  "sessions": {
+    "s_0942b8e31c4ad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7cb3696e-e6aa-4fb8-8fe0-fab43692657d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
