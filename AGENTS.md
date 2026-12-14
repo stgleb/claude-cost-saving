@@ -134,11 +134,12 @@ images/                    PNGs from plot_costs.py (cumulative_cost_<effort>.png
 presentation/              the talk deck, in two versions: build_deck.py writes
                            cache-invalidation-priced.pptx from README.md and data/,
                            check_deck.py checks it (uv scripts, python-pptx, no API call);
-                           cache-invalidation-priced.slide is the 12-slide version for Go's
+                           cache-invalidation-priced.slide is the 13-slide version for Go's
                            present tool (go.mod pins the tool; present runs in presentation/,
                            so it never serves .env; images links to ../images for the charts);
-                           assets/ holds the two README pictures hosted elsewhere and the
-                           Karlton picture; its README.md has the build, check and run steps
+                           assets/ holds the two README pictures hosted elsewhere, the
+                           Karlton picture and the context-window diagram from Claude's docs;
+                           its README.md has the build, check and run steps
 tests/            one test file per module; conftest.py has FakeClient (records each
                   messages.create call, replies with real anthropic.types.Message objects),
                   make_message() and a small `book` fixture

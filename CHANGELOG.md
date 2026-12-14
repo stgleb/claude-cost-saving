@@ -55,10 +55,10 @@ Update this section whenever the state below changes.
   in `data/` ($39.35). The README headline and the `data/` line above say 51 runs ($33.20)
   because they leave out the four Fable 5.2 comparison runs from 2026-12-12 ($6.16).
 - On 2026-12-14 branch `go-present-deck` added a second version of the talk, for Go's present
-  tool: `presentation/cache-invalidation-priced.slide`, 12 slides, served with
+  tool: `presentation/cache-invalidation-priced.slide`, served with
   `go -C presentation tool present -notes -play=false`. Its figures come from `README.md` alone,
-  so it says 51 runs and $33.20. Headless Chrome screenshots of all 12 slides were checked for
-  fit.
+  so it says 51 runs and $33.20. A same-day rework at the owner's request brought it to 13
+  slides (see `[Unreleased]`). Headless Chrome screenshots of all 13 were checked for fit.
 
 ### Waiting on the project owner
 
@@ -102,6 +102,16 @@ unless asked.
 
 ### Changed
 
+- The Go present deck, reworked at the owner's request, now has 13 slides. Slide 2 shows only
+  the Karlton picture, enlarged to 951×560, with the credit in the notes. "Every turn pays for
+  the whole history again" moved after "Cache invalidation in practice" and gained a price table
+  (input, both cache writes, cache read and output for Fable 5.2, Opus, Sonnet and Haiku 5.5). A
+  new slide, "When the cache gets invalidated", puts the README's lists of Claude Code actions
+  that miss or keep the cache on screen. Another new slide, "Every reply comes back as input",
+  shows the context-window diagram from Claude's docs (`presentation/assets/context-window.svg`)
+  before the output slide. "What to do on Monday" is gone, and its notes moved to the
+  invalidation and lunch-break slides. `README.md`'s price table gained the Fable 5.2 row the
+  deck quotes. The PowerPoint deck is unchanged.
 - `cache-demo-plot` is gone: its code moved to
   `.claude/skills/plotting-experiment-costs/scripts/plot_costs.py`, a standalone uv script (run it
   with `uv run` from the repository root), and `SKILL.md` next to it holds the chart style guide.

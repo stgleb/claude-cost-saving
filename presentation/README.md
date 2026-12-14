@@ -4,7 +4,7 @@ A talk built from [`../README.md`](../README.md): what prompt caching saves on C
 through the measured runs in `../data/`. It's for engineers who use Claude Code or the API, and
 it comes in two versions. The PowerPoint deck has 15 main slides and 7 backup slides, and each
 slide has speaker notes with the exact figures and the README section they come from. The deck
-for Go's present tool tells the same story in 12 slides (see
+for Go's present tool tells the same story in 13 slides (see
 [Go present version](#go-present-version)).
 
 ## Build and check
@@ -38,10 +38,12 @@ read.
 ## Go present version
 
 `cache-invalidation-priced.slide` is the talk for Go's
-[present](https://pkg.go.dev/golang.org/x/tools/cmd/present) tool. Its 12 slides count the title
+[present](https://pkg.go.dev/golang.org/x/tools/cmd/present) tool. Its 13 slides count the title
 slide and the closing "Thank you" slide that present generates. It opens with Phil Karlton's
-"two hard things" picture, then shows the seven pictures `../README.md` embeds, in README order.
-The slides carry headlines, short text and one table; the figures are in the speaker notes, and
+"two hard things" picture, then shows the seven pictures `../README.md` embeds, in README order,
+with the context-window diagram from Claude's docs before the output slide. The slides carry
+headlines, short text and three tables: what breaks the cache in Claude Code, model and cache
+prices, and the prompt cost of a 20-turn run. The other figures are in the speaker notes, and
 every figure comes from `../README.md`.
 
 Run it from the repository root. It's free: it serves files and calls no API.
@@ -66,8 +68,8 @@ Browsers rewrite `%2e%2e` before they send a request, so a web page can't do thi
 on your machine can. Every other file still comes only from `presentation/` and the charts in
 `images`, so `.env` stays out of reach.
 
-The file uses present's Markdown mode, which has no table syntax, so the table on slide 3 is
-HTML. Speaker notes are lines that start with `: `, one paragraph per line. present inserts them
+The file uses present's Markdown mode, which has no table syntax, so the tables on slides 5 and 6
+are HTML, each styled by a `<style>` block scoped to its class. Speaker notes are lines that start with `: `, one paragraph per line. present inserts them
 as HTML, so they can't contain `<`, `>` or `&`. The picture sizes fit present's 1100×700 slide in
 Open Sans; if present can't load Open Sans from Google Fonts, the slides fall back to the
 narrower Arial and still fit.
