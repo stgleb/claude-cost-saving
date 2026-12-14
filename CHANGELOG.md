@@ -56,7 +56,8 @@ Update this section whenever the state below changes.
   brought it to 13 slides (see `[Unreleased]`). Headless Chrome screenshots of all 13 were
   checked for fit.
 - The PowerPoint version of the talk (branch `presentation`, merged 2026-12-13) was removed on
-  2026-12-14 at the owner's request, on branch `remove-pptx-deck`. Its builder, checker and
+  2026-12-14 at the owner's request; branch `remove-pptx-deck` was merged into `main` and pushed
+  the same day. Its builder, checker and
   deck are in git history: `git show a8eb206:presentation/build_deck.py`.
 
 ### Waiting on the project owner
