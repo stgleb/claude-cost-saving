@@ -20,6 +20,7 @@ A cache charges a token once to write it, then a fraction per read (USD per mill
 
 | Model | Input | 5-minute write | 1-hour write | Cache read | Output |
 |---|---|---|---|---|---|
+| Fable 5.2 | 8.00 | 10.00 | 16.00 | 0.20 | 40.00 |
 | Opus 5.5 | 4.00 | 5.00 | 8.00 | 0.20 | 20.00 |
 | Sonnet 5.5 | 2.00 | 2.50 | 4.00 | 0.10 | 10.00 |
 | Haiku 5.5 | 0.10 | 0.125 | 0.20 | 0.01 | 0.50 |
