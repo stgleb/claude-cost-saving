@@ -112,6 +112,16 @@ Each turn sends the whole conversation again: our <span style="white-space: nowr
 : Fable 5.2 costs twice as much as Opus 5.5 per token, yet with its cache it cost a third as much: $1.023 against $2.915, and less from turn 3. Each Fable request wrote only the new passage and read the rest at $0.20 per million tokens, so it stayed at $0.07 to $0.10. Each Opus request wrote its whole prompt again at $8 per million, so by turn 12 one request cost $0.44.
 : Without the cache, Fable would have paid $2.91, about what Opus paid.
 
+## Every reply comes back as input
+
+The reply to turn *n* goes back as history in request *n*+1: you pay for it once as output, then again as input on every later turn.
+
+.image assets/context-window.svg 400 _
+.caption Diagram from Claude's docs, [[https://platform.claude.com/docs/en/build-with-claude/context-windows][Context windows]]
+
+: The API keeps no state between requests, so each turn sends the whole conversation again, replies included. Our 20-turn runs sent 10.6 times their last prompt, the 50-turn runs 25.4 times.
+: The cache holds only input: the reply comes out of decode, and it enters the cache when the next request sends it back. From then on, every later turn reads it at the cache read price.
+
 ## Output: the part the cache can't touch
 
 Output, thinking included, never comes from the cache. A 1-hour run cost 0.28–0.35× of a run with no cache at medium or high effort, and 0.66–0.89× at max.

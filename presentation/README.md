@@ -74,8 +74,8 @@ narrower Arial and still fit.
 
 ## Pictures from elsewhere
 
-`assets/` holds the two README pictures that don't live in `../images/`, and the picture that
-opens the Go present deck:
+`assets/` holds the two README pictures that don't live in `../images/`, and two pictures only the
+Go present deck uses: the one that opens it and the context-window diagram:
 
 | File | Source |
 |---|---|
@@ -83,6 +83,7 @@ opens the Go present deck:
 | `kv-caching-nvidia.png` | Figure from NVIDIA's [Mastering LLM Techniques: Inference Optimization](https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/), downloaded on 2026-12-13 from `https://developer-blogs.nvidia.com/wp-content/uploads/2023/11/key-value-caching_.png` |
 | `prompt-caching-prefix.svg` | Diagram from [How Claude Code uses prompt caching](https://code.claude.com/docs/en/prompt-caching), downloaded on 2026-12-13. This is the light version; the README embeds the dark one |
 | `prompt-caching-prefix.png` | The SVG above, rasterised at 3× for the slides |
+| `context-window.svg` | Diagram from Claude's docs, [Context windows](https://platform.claude.com/docs/en/build-with-claude/context-windows), downloaded on 2026-12-14 from `https://platform.claude.com/docs/images/context-window.svg`. The README links to that page but doesn't embed the diagram. Only the Go present deck uses it |
 
 To rasterise the SVG again (from the repository root, with Google Chrome installed):
 
