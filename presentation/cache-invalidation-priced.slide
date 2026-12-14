@@ -11,7 +11,7 @@ Prompt caching on Claude, measured
 The line is Phil Karlton's. This talk puts a price on cache invalidation.
 
 : Phil Karlton's joke names two hard things. We won't solve naming: the tool is called cache-demo. This talk prices the other one.
-: While the cache stays valid, you pay a fraction of the input price for most of every request. When something invalidates it, you pay the full price or twice that, and nothing raises an error.
+: While the cache stays valid, you pay a fraction of the input price for most of every request. Invalidate it, and you pay to write everything after the change again: 1.25 times the input price with the 5-minute cache, 2 times with the 1-hour cache. Nothing raises an error.
 
 ## Every turn pays for the whole history again
 
@@ -104,9 +104,9 @@ Output, thinking included, never comes from the cache. A 1-hour run cost 0.28–
 - Keep each request a byte-for-byte prefix of the next, and mark the newest block.
 - Pick the model and effort when the session starts.
 - Choose the TTL from the request gap: `5m` under 5 minutes, `1h` up to an hour.
-- Compact before a break past the TTL; `/rewind` lands on a cached prefix.
+- Compact before a break past the TTL. In Claude Code, `/rewind` drops a dead end and lands on a cached prefix.
 - Set reply length and effort per task: the cache can't discount output.
-- Leave headroom under `max_tokens`: Haiku `max` used 13,289 of 16,000.
+- Leave headroom under `max_tokens`. Haiku `max` used <span style="white-space: nowrap">13,289 of 16,000 on one request</span>.
 - Check `cache_read_input_tokens` after you change how you build prompts. A broken prefix raises no error; the bill grows.
 
 : Claude Code's main conversation gets the 1-hour TTL on a subscription within plan usage and the 5-minute TTL otherwise; CLAUDE_CODE_PROMPT_CACHE_TTL overrides it. Claude Code reports cache writes under ephemeral_1h_input_tokens or ephemeral_5m_input_tokens: run claude -p "hello" --output-format json and read .usage.cache_creation with jq.
