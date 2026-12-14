@@ -1,0 +1,22 @@
+presentation/go.mod
+  s_0942b8e31c4ad1::t_acb33659b349f6 3
+  s_0942b8e31c4ad1::t_2c52d934293ac3 1-2,4-11
+presentation/go.sum
+  s_0942b8e31c4ad1::t_a960b086f565c4 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a18e4cb2faad693c70b8d453c21dd2c43389f662",
+  "prompts": {},
+  "sessions": {
+    "s_0942b8e31c4ad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7cb3696e-e6aa-4fb8-8fe0-fab43692657d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
