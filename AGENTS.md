@@ -131,15 +131,12 @@ scripts/run_all_modes.sh   runs the four modes, then the report
 images/                    PNGs from plot_costs.py (cumulative_cost_<effort>.png, _all.png)
                            and cache-demo-idle-break (idle_break_measured_*.png); projection
                            charts from cache-demo-idle-projection are not committed
-presentation/              the talk deck, in two versions: build_deck.py writes
-                           cache-invalidation-priced.pptx from README.md and data/,
-                           check_deck.py checks it (uv scripts, python-pptx, no API call);
-                           cache-invalidation-priced.slide is the 13-slide version for Go's
-                           present tool (go.mod pins the tool; present runs in presentation/,
+presentation/              the talk deck for Go's present tool: cache-invalidation-priced.slide,
+                           13 slides (go.mod pins the tool; present runs in presentation/,
                            so it never serves .env; images links to ../images for the charts);
                            assets/ holds the two README pictures hosted elsewhere, the
                            Karlton picture and the context-window diagram from Claude's docs;
-                           its README.md has the build, check and run steps
+                           its README.md has the run and editing notes
 tests/            one test file per module; conftest.py has FakeClient (records each
                   messages.create call, replies with real anthropic.types.Message objects),
                   make_message() and a small `book` fixture

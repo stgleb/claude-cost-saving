@@ -47,18 +47,18 @@ Update this section whenever the state below changes.
   exported key wins over `.env`. Ask the owner which key to bill before a paid run. On 2026-12-12
   the owner gave a different key in the chat; a free Models API call accepted it. Pass it inline,
   never store it.
-- On 2026-12-13 branch `presentation` was merged into `main` and pushed. It adds the talk deck in
-  `presentation/`: `build_deck.py` writes `cache-invalidation-priced.pptx` from `README.md` and
-  `data/`, and `check_deck.py` checks it. Rebuild the deck after new runs or README changes. Text
-  fit was measured with the real font metrics, but nobody has looked at the rendered slides yet,
-  and there is no PDF: macOS refused to let Terminal control Keynote. The deck counts all 55 runs
-  in `data/` ($39.35). The README headline and the `data/` line above say 51 runs ($33.20)
-  because they leave out the four Fable 5.2 comparison runs from 2026-12-12 ($6.16).
-- On 2026-12-14 branch `go-present-deck` was merged into `main` and pushed. It adds a second
-  version of the talk, for Go's present tool: `presentation/cache-invalidation-priced.slide`, served with
-  `go -C presentation tool present -notes -play=false`. Its figures come from `README.md` alone,
-  so it says 51 runs and $33.20. A same-day rework at the owner's request brought it to 13
-  slides (see `[Unreleased]`). Headless Chrome screenshots of all 13 were checked for fit.
+- `presentation/` holds one talk deck, for Go's present tool:
+  `presentation/cache-invalidation-priced.slide`, served with
+  `go -C presentation tool present -notes -play=false`. Branch `go-present-deck` added it and was
+  merged into `main` and pushed on 2026-12-14. Its figures come from `README.md` alone, so it
+  says 51 runs and $33.20; `data/` holds 55 runs ($39.35) because the README leaves out the four
+  Fable 5.2 comparison runs from 2026-12-12 ($6.16). A same-day rework at the owner's request
+  brought it to 13 slides (see `[Unreleased]`). Headless Chrome screenshots of all 13 were
+  checked for fit.
+- The PowerPoint version of the talk (branch `presentation`, merged 2026-12-13) was removed on
+  2026-12-14 at the owner's request; branch `remove-pptx-deck` was merged into `main` and pushed
+  the same day. Its builder, checker and
+  deck are in git history: `git show a8eb206:presentation/build_deck.py`.
 
 ### Waiting on the project owner
 
@@ -100,6 +100,14 @@ unless asked.
 
 ## [Unreleased]
 
+### Removed
+
+- The PowerPoint deck, at the owner's request: only the Go present deck stays. Gone are
+  `presentation/build_deck.py`, `presentation/check_deck.py`,
+  `presentation/cache-invalidation-priced.pptx` and `presentation/assets/prompt-caching-prefix.png`
+  (the 3× raster only the PowerPoint deck used; the Go deck shows the SVG).
+  `git show a8eb206:presentation/<file>` recovers any of them. No code changes, no paid runs.
+
 ### Changed
 
 - The Go present deck, reworked at the owner's request, now has 13 slides. Slide 2 shows only
@@ -111,7 +119,7 @@ unless asked.
   shows the context-window diagram from Claude's docs (`presentation/assets/context-window.svg`)
   before the output slide. "What to do on Monday" is gone, and its notes moved to the
   invalidation and lunch-break slides. `README.md`'s price table gained the Fable 5.2 row the
-  deck quotes. The PowerPoint deck is unchanged.
+  deck quotes.
 - `cache-demo-plot` is gone: its code moved to
   `.claude/skills/plotting-experiment-costs/scripts/plot_costs.py`, a standalone uv script (run it
   with `uv run` from the repository root), and `SKILL.md` next to it holds the chart style guide.
@@ -128,8 +136,8 @@ unless asked.
   notes. `presentation/go.mod` pins present to golang.org/x/tools v0.49.0, the newest release that
   builds with Go 1.25, so `go -C presentation tool present -notes -play=false` serves the deck at
   http://127.0.0.1:3999/cache-invalidation-priced.slide. present runs in `presentation/`, so it
-  never serves `.env`; `presentation/images` links to `../images` for the charts. The PowerPoint
-  deck is unchanged. No code changes, no paid runs.
+  never serves `.env`; `presentation/images` links to `../images` for the charts. No code
+  changes, no paid runs.
 
 - `presentation/`: "Cache invalidation, priced", a talk for engineers who use Claude Code or the
   API. `build_deck.py` (a uv script using python-pptx) writes `cache-invalidation-priced.pptx`:
