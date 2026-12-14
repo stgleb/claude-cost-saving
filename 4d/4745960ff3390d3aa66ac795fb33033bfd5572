@@ -1,0 +1,19 @@
+README.md
+  s_0cd7201110866b::t_183dbdfad28b75 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4d4745960ff3390d3aa66ac795fb33033bfd5572",
+  "prompts": {},
+  "sessions": {
+    "s_0cd7201110866b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8d60e18d-c93e-464a-b551-c631c7eff626",
+        "model": "unknown"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
