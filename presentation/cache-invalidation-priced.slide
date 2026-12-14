@@ -1,0 +1,148 @@
+# Cache invalidation, priced
+Prompt caching on Claude, measured
+: cache-demo sends Alice's Adventures in Wonderland to Claude one passage at a time, in one growing conversation, and records what every request costs. We ran it 51 times on 2026-12-11 and 12 across Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5, for $33.20.
+: Measured figures come from the run files in data/; figures derived from their token counts say "computed". Prices come from the Claude pricing page as of 2026-12-11. Every figure in this deck comes from README.md.
+
+##
+
+.image assets/2-hard-things.jpg 560 _
+
+: Picture from karlton.org: https://www.karlton.org/wp-content/uploads/2017/12/2-hard-things.jpg
+: Phil Karlton's joke names two hard things. We won't solve naming: the tool is called cache-demo. This talk prices the other one.
+: While the cache stays valid, you pay a fraction of the input price for most of every request. Invalidate it, and you pay to write everything after the change again: 1.25 times the input price with the 5-minute cache, 2 times with the 1-hour cache. Nothing raises an error.
+
+## What the cache stores: the prefill
+
+Prefill computes a key and a value for every prompt token. Prompt caching keeps them after the request, so the next request with the same prefix pays the read price.
+
+.image assets/kv-caching-nvidia.png 400 _
+.caption Figure from NVIDIA's [[https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/][Mastering LLM Techniques: Inference Optimization]]
+
+: In prefill, the model reads the whole prompt and computes a key and a value for every token at every layer, each depending on the tokens before it. The model knows the whole prompt up front, so it processes all its tokens at once, in large matrix-matrix multiplications that saturate the GPU's compute. That makes prefill the compute-heavy phase, and its work grows with prompt length.
+: In decode, the model writes the reply one token at a time. Each step multiplies one new query against the stored keys and values, a matrix-vector product bound by memory bandwidth. The KV cache holds those keys and values, so the model computes them once per token.
+: Prompt caching keeps the keys and values of a prompt prefix after the request ends. A request that starts with the same prefix skips prefill for it and pays the read price instead. The cache holds only input: the reply comes out of decode, and it enters the cache when the next request sends it back.
+: An entry belongs to one model, expires 5 minutes or 1 hour after its last use, and needs at least 512 tokens on the 5.5 models.
+
+## Cache invalidation in practice
+
+One changed byte invalidates everything after it.
+
+.image assets/prompt-caching-prefix.svg 400 _
+.caption Diagram from [[https://code.claude.com/docs/en/prompt-caching][How Claude Code uses prompt caching]]
+
+: The API reads a request as tools, then system, then messages. Claude Code fills that order in three layers, the least changing first: the system prompt (core instructions, tool definitions), project context (CLAUDE.md, auto memory, unscoped rules), then the conversation. Change one layer, and the next request recomputes it and every layer after it, as turn 4 in the diagram shows.
+
+## When the cache gets invalidated
+
+An entry belongs to one model and expires 5 minutes or 1 hour after its last use. Before that, in Claude Code:
+
+<style>table.breaks { margin-top: 24px; font-size: 21px; line-height: 28px } table.breaks td, table.breaks th { padding: 8px 14px } table.breaks ul { margin-top: 0 } table.breaks li { margin-bottom: 6px }</style>
+
+<table class="breaks">
+<tr><th style="width: 60%">Misses part or all of the cache</th><th>Keeps the cache</th></tr>
+<tr><td><ul>
+<li>Switching models, including opusplan toggles, skills that set a model, and automatic fallback</li>
+<li>Changing effort, except on Fable 5.1 or later and the 5.5 models with an API key or a subscription</li>
+<li>Turning fast mode on or off</li>
+<li>Adding or removing tools that load upfront: an MCP server, a plugin that brings one, denying a whole tool</li>
+<li><code>/compact</code>, which replaces the history with a summary</li>
+<li>Removing the oldest images and PDFs once a request would pass the limit</li>
+<li>Upgrading Claude Code, when the new version changes the system prompt or tools</li>
+</ul></td><td><ul>
+<li>Editing files or CLAUDE.md <span style="white-space: nowrap">mid-session</span></li>
+<li>Changing permission mode or output style</li>
+<li>Invoking skills or commands</li>
+<li><code>/recap</code> and <code>/rewind</code></li>
+<li>Spawning subagents</li>
+</ul></td></tr>
+</table>
+
+: Each action on the left changes a layer of the request, so the next request recomputes that layer and every layer after it. Nothing raises an error; the bill grows. Check cache_read_input_tokens after you change how you build prompts.
+: Tool search, the default, keeps the tool list fixed, so only tools that load upfront change it.
+: Choose the TTL from the gap between requests: 5m under 5 minutes, 1h up to an hour.
+: Claude Code's main conversation gets the 1-hour TTL on a subscription within plan usage and the 5-minute TTL otherwise; CLAUDE_CODE_PROMPT_CACHE_TTL overrides it. Claude Code reports cache writes under ephemeral_1h_input_tokens or ephemeral_5m_input_tokens: run claude -p "hello" --output-format json and read .usage.cache_creation with jq.
+
+## Every turn pays for the whole history again
+
+<style>table.prices { margin-top: 24px; font-size: 20px; line-height: 26px } table.prices td, table.prices th { padding: 4px 10px } table.prices caption { caption-side: bottom; color: #666; padding-top: 6px }</style>
+
+Each turn sends the whole conversation again: our <span style="white-space: nowrap">20-turn</span> runs sent 10.6 times their last prompt. A cache charges a token once to write it, then a fraction per read.
+
+<table class="prices">
+<caption>USD per million tokens, Claude pricing page as of 2026-12-11. Haiku 5.5 bills the whole request at five times these rates once the prompt passes 100,000 tokens.</caption>
+<tr><th>Model</th><th>Input</th><th>5-minute write (1.25×)</th><th>1-hour write (2×)</th><th>Cache read</th><th>Output</th></tr>
+<tr><td>Fable 5.2</td><td>8.00</td><td>10.00</td><td>16.00</td><td>0.20</td><td>40.00</td></tr>
+<tr><td>Opus 5.5</td><td>4.00</td><td>5.00</td><td>8.00</td><td>0.20</td><td>20.00</td></tr>
+<tr><td>Sonnet 5.5</td><td>2.00</td><td>2.50</td><td>4.00</td><td>0.10</td><td>10.00</td></tr>
+<tr><td>Haiku 5.5</td><td>0.10</td><td>0.125</td><td>0.20</td><td>0.01</td><td>0.50</td></tr>
+</table>
+
+<table class="prices">
+<caption>Prompt cost of one 20-turn run. Effort moved it by 2.1% or less.</caption>
+<tr><th>Model</th><th>No cache</th><th>1-hour cache</th><th>Miss every turn</th><th>Cache saves</th><th>Miss adds</th></tr>
+<tr><td>Opus 5.5</td><td>$0.350–0.352</td><td>$0.0842–0.0844</td><td>$0.696–0.701</td><td>76%</td><td>99%</td></tr>
+<tr><td>Sonnet 5.5</td><td>$0.175–0.177</td><td>$0.0419–0.0428</td><td>$0.348–0.352</td><td>76%</td><td>99%</td></tr>
+<tr><td>Haiku 5.5</td><td>$0.0087–0.0088</td><td>$0.0025</td><td>$0.0173–0.0175</td><td>71%</td><td>99%</td></tr>
+</table>
+
+: The API keeps no state between requests. Each turn sends the whole conversation again, and the model processes all of it again. Our 20-turn runs sent 10.6 times their last prompt, the 50-turn runs 25.4 times.
+: A 5-minute write costs 1.25 times the input price and pays for itself after one read; a 1-hour write costs twice the input price and needs two. Fable 5.2 costs twice as much as Opus 5.5 per token, but its cache read costs the same $0.20 per million.
+: On Opus, a token added at turn 25 of 50 costs $104 per million over the session without a cache and $13 with the 1-hour cache (computed). The 50-turn lunch-break session cost $3.34; without cache reads, the same tokens would cost $22.96 (computed).
+: The lower table comes from the grid: Opus, Sonnet and Haiku 5.5 at efforts medium, high, xhigh and max, 36 runs of 20 turns with 1,024-character passages, for $9.47. It skips Opus max with misses and adds one Haiku low run with misses. No cache sends no cache marker. The 1-hour cache puts one marker with a 1h TTL on the newest message. Miss every turn uses the same marker but changes a session id on the system prompt's first line every turn, so each request writes its whole prompt again at twice the input price.
+: In a 1-hour run, cache reads supplied 90% of the prompt tokens. Haiku saves less because its reads cost 0.1 times the input price, against 0.05 for Opus and Sonnet. Missing every turn paid 1.98 to 1.99 times what no cache paid for the prompt. On total cost, the 1-hour cache came first, no cache second and misses last in all 11 cells that ran the three modes.
+
+## Opus with a cache beats Sonnet without
+
+.image images/compare_opus-xhigh-1h_vs_sonnet-medium-miss_chunk1470.png 540 _
+
+: A bigger model with a working cache against a cheaper one that missed on every turn: Opus 5.5 at xhigh with the 1-hour cache, Sonnet 5.5 at medium missing every turn, 30 turns of 1,470-character passages.
+: Each missed turn writes its whole, growing prompt at twice the input price, so Sonnet's running cost curves up. From turn 9, Opus costs less. After 30 turns, Opus cost $0.423 and Sonnet $1.095.
+
+## Haiku without a cache outspends Opus
+
+.image images/compare_opus-xhigh-1h_vs_haiku-medium-miss_chunk12000loop.png 540 _
+
+: Opus 5.5 at xhigh with the 1-hour cache against Haiku 5.5 at medium missing every turn, 45 turns of 12,000-character passages.
+: Haiku's prompt passed 100,000 tokens at turn 23, where Haiku 5.5 starts billing the whole request at five times its base rates. From turn 38, Opus costs less. After 45 turns, Opus cost $2.912 and Haiku $3.673.
+: This pits a working cache against a broken one. With its cache, Haiku medium was the cheapest grid run at $0.0031, about 400 times below Opus max with no cache ($1.24).
+
+## Twice the price, a third of the bill
+
+.image images/compare_fable-high-1h_vs_opus-high-miss_chunk12382.png 540 _
+
+: Fable 5.2 at high with the 1-hour cache against Opus 5.5 at high missing every turn. The pair read the whole book in 12 Claude Code-sized turns of about 4.6K tokens each.
+: Fable 5.2 costs twice as much as Opus 5.5 per token, yet with its cache it cost a third as much: $1.023 against $2.915, and less from turn 3. Each Fable request wrote only the new passage and read the rest at $0.20 per million tokens, so it stayed at $0.07 to $0.10. Each Opus request wrote its whole prompt again at $8 per million, so by turn 12 one request cost $0.44.
+: Without the cache, Fable would have paid $2.91, about what Opus paid.
+
+## Every reply comes back as input
+
+The reply to turn *n* goes back as history in request *n*+1: you pay for it once as output, then again as input on every later turn.
+
+.image assets/context-window.svg 400 _
+.caption Diagram from Claude's docs, [[https://platform.claude.com/docs/en/build-with-claude/context-windows][Context windows]]
+
+: The API keeps no state between requests, so each turn sends the whole conversation again, replies included. Our 20-turn runs sent 10.6 times their last prompt, the 50-turn runs 25.4 times.
+: The cache holds only input: the reply comes out of decode, and it enters the cache when the next request sends it back. From then on, every later turn reads it at the cache read price.
+
+## Output: the part the cache can't touch
+
+Output, thinking included, never comes from the cache. A 1-hour run cost 0.28–0.35× of a run with no cache at medium or high effort, and 0.66–0.89× at max.
+
+.image images/compare_opus-max-1h_bounded_vs_unbounded_chunk1470.png 440 _
+
+: Effort sets how much the model thinks, and thinking is output, so higher effort leaves the cache a smaller share of the bill. Against no cache, a 1-hour run cost 0.28 to 0.35 times at medium and high effort, 0.36 to 0.50 at xhigh and 0.66 to 0.89 at max. Missing every turn cost 1.82 to 1.96 times, 1.74 to 1.91 and 1.27 to 1.57.
+: Medium and high wrote about 137 output tokens per request on Opus and 58 on Sonnet, averaged over both; xhigh raised that to 392 and 216. Haiku stayed under 140 until max, then wrote about 3,400.
+: Reply length adds output too. Three pairs of Opus 1-hour runs with 1,470-character passages set bounded replies, at most 25 words, against unbounded ones. At medium, 10 turns cost $0.092 with 24-word replies and $0.156 with 209-word replies. At max they cost $0.447 and $1.115, as output rose from 1,978 to 5,148 tokens per request, most of it thinking.
+: The chart shows the 20-turn max pair. Its unbounded run stopped at turn 8, when one request spent all 16,000 max_tokens and returned no text.
+: cache-demo sends back reply text alone, so sessions grew 408 to 418 tokens per turn at every effort. Sending the thinking back as well would make an Opus max session grow 5.4 times faster and cost 41% more (computed).
+
+## Lunch break: compact while it's warm
+
+.image images/idle_break_measured_claude-opus-5-5_xhigh_1h_chunk12000_turns50_break25.png 540 _
+
+: Three paid runs played out a 50-turn Opus xhigh session with the 1-hour cache and 12,000-character passages that loses its cache after turn 25, as a lunch break past the TTL would.
+: No break cost $3.34. Keep: turn 26 writes the whole history again, 114,580 tokens for $0.92, against $0.06 on a warm cache; $4.20 in all, 1.26 times no-break.
+: Compact: before the break, a summary made on the warm cache replaces the history. The summary request read 110,365 cached tokens for $0.02 and cost $0.19 in all, $0.16 of it for 8,212 output tokens: 3,048 of thinking and a 2,364-word summary, where we asked for 1,500 words. Turn 26 then sent 9,428 tokens, and compact's running total dropped below no-break's at turn 37. Compact cost $3.08: 27% less than keeping the history and 8% less than no break.
+: cache-demo-idle-projection reproduces these totals within 1.2% and finds compacting cheaper than keeping while the summary stays under about 40,500 tokens (computed). Claude Code's /compact works the same way: on a warm cache its summary request reads the history from the cache, and after a break past the TTL it processes the whole history again.
+: Not covered by these runs: the 5m TTL, gaps over 5 minutes, time to first token, tools, images, several cache markers, replayed thinking, and repeat runs per grid cell.
+: Run it yourself: uv run --env-file .env cache-demo. Every run calls the API and costs money. uv run cache-demo-report and uv run cache-demo-idle-projection are free.
