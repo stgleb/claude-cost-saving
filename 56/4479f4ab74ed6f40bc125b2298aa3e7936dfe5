@@ -1,0 +1,21 @@
+presentation/cache-invalidation-priced.slide
+  s_0942b8e31c4ad1::t_7d4f96de3dbbb9 109
+  s_0942b8e31c4ad1::t_a034565dafe521 14
+  s_0942b8e31c4ad1::t_1b65b3341d97e7 107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "564479f4ab74ed6f40bc125b2298aa3e7936dfe5",
+  "prompts": {},
+  "sessions": {
+    "s_0942b8e31c4ad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7cb3696e-e6aa-4fb8-8fe0-fab43692657d",
+        "model": "unknown"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
