@@ -54,8 +54,8 @@ Update this section whenever the state below changes.
   and there is no PDF: macOS refused to let Terminal control Keynote. The deck counts all 55 runs
   in `data/` ($39.35). The README headline and the `data/` line above say 51 runs ($33.20)
   because they leave out the four Fable 5.2 comparison runs from 2026-12-12 ($6.16).
-- On 2026-12-14 branch `go-present-deck` added a second version of the talk, for Go's present
-  tool: `presentation/cache-invalidation-priced.slide`, served with
+- On 2026-12-14 branch `go-present-deck` was merged into `main` and pushed. It adds a second
+  version of the talk, for Go's present tool: `presentation/cache-invalidation-priced.slide`, served with
   `go -C presentation tool present -notes -play=false`. Its figures come from `README.md` alone,
   so it says 51 runs and $33.20. A same-day rework at the owner's request brought it to 13
   slides (see `[Unreleased]`). Headless Chrome screenshots of all 13 were checked for fit.
