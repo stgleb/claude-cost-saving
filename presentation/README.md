@@ -1,9 +1,11 @@
 # Presentation: "Cache invalidation, priced"
 
 A talk built from [`../README.md`](../README.md): what prompt caching saves on Claude, told
-through the measured runs in `../data/`. It's for engineers who use Claude Code or the API.
-There are 15 main slides and 7 backup slides, and each slide has speaker notes with the exact
-figures and the README section they come from.
+through the measured runs in `../data/`. It's for engineers who use Claude Code or the API, and
+it comes in two versions. The PowerPoint deck has 15 main slides and 7 backup slides, and each
+slide has speaker notes with the exact figures and the README section they come from. The deck
+for Go's present tool tells the same story in 12 slides (see
+[Go present version](#go-present-version)).
 
 ## Build and check
 
@@ -32,6 +34,39 @@ ship with macOS and Windows.
 
 It exits 0 when every check passes, 1 when one fails, and 2 when the deck is missing or can't be
 read.
+
+## Go present version
+
+`cache-invalidation-priced.slide` is the talk for Go's
+[present](https://pkg.go.dev/golang.org/x/tools/cmd/present) tool. Its 12 slides count the title
+slide and the closing "Thank you" slide that present generates. It opens with Phil Karlton's
+"two hard things" picture, then shows the seven pictures `../README.md` embeds, in README order.
+The slides carry headlines, short text and one table; the figures are in the speaker notes, and
+every figure comes from `../README.md`.
+
+Run it from the repository root. It's free: it serves files and calls no API.
+
+```bash
+go -C presentation tool present -notes -play=false
+```
+
+Then open <http://127.0.0.1:3999/cache-invalidation-priced.slide>. The arrow keys move between
+slides, and N opens the speaker notes in a second window, so allow pop-ups for the page.
+`-play=false` turns off present's local code runner, which the deck doesn't use. The first run
+downloads and builds present: `go.mod` pins golang.org/x/tools v0.49.0, the newest release that
+builds with Go 1.25.
+
+present serves every file under the directory it runs in. `go -C presentation` runs it in
+`presentation/`; run in the repository root, it would also serve `.env` and your API key.
+`images` is a symlink to `../images`, which lets the slide show the README's charts without
+copies; a checkout without symlinks shows the five charts as broken images. Keep present on its
+default address, 127.0.0.1: crafted URLs make it list directory names above its root.
+
+The file uses present's Markdown mode, which has no table syntax, so the table on slide 3 is
+HTML. Speaker notes are lines that start with `: `, one paragraph per line. present inserts them
+as HTML, so they can't contain `<`, `>` or `&`. The picture sizes fit present's 1100×700 slide in
+Open Sans; if present can't load Open Sans from Google Fonts, the slides fall back to the
+narrower Arial and still fit.
 
 ## Pictures from elsewhere
 

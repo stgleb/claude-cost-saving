@@ -4,7 +4,7 @@ This file records what changed and why. It opens with a hand-off for whoever pic
 next, human or agent. `AGENTS.md` lists the commands and rules, and `architecture.md` explains the
 design.
 
-## Hand-off (2026-12-13)
+## Hand-off (2026-12-14)
 
 Update this section whenever the state below changes.
 
@@ -54,6 +54,11 @@ Update this section whenever the state below changes.
   and there is no PDF: macOS refused to let Terminal control Keynote. The deck counts all 55 runs
   in `data/` ($39.35). The README headline and the `data/` line above say 51 runs ($33.20)
   because they leave out the four Fable 5.2 comparison runs from 2026-12-12 ($6.16).
+- On 2026-12-14 branch `go-present-deck` added a second version of the talk, for Go's present
+  tool: `presentation/cache-invalidation-priced.slide`, 12 slides, served with
+  `go -C presentation tool present -notes -play=false`. Its figures come from `README.md` alone,
+  so it says 51 runs and $33.20. Headless Chrome screenshots of all 12 slides were checked for
+  fit. The branch isn't merged into `main` yet.
 
 ### Waiting on the project owner
 
@@ -105,6 +110,16 @@ unless asked.
   one-column legend can show, so entries at the top and bottom are clipped.
 
 ### Added
+
+- `presentation/cache-invalidation-priced.slide`: the talk for Go's present tool, in 12 slides
+  counting the title and "Thank you" slides present generates. It opens with Phil Karlton's
+  "two hard things" picture (`presentation/assets/2-hard-things.jpg`, from karlton.org), then
+  shows the seven pictures `README.md` embeds, in README order, with the figures in speaker
+  notes. `presentation/go.mod` pins present to golang.org/x/tools v0.49.0, the newest release that
+  builds with Go 1.25, so `go -C presentation tool present -notes -play=false` serves the deck at
+  http://127.0.0.1:3999/cache-invalidation-priced.slide. present serves only `presentation/`,
+  which keeps `.env` out of reach; `presentation/images` links to `../images` for the charts. The
+  PowerPoint deck is unchanged. No code changes, no paid runs.
 
 - `presentation/`: "Cache invalidation, priced", a talk for engineers who use Claude Code or the
   API. `build_deck.py` (a uv script using python-pptx) writes `cache-invalidation-priced.pptx`:
