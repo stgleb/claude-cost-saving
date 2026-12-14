@@ -3,13 +3,11 @@ Prompt caching on Claude, measured
 : cache-demo sends Alice's Adventures in Wonderland to Claude one passage at a time, in one growing conversation, and records what every request costs. We ran it 51 times on 2026-12-11 and 12 across Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5, for $33.20.
 : Measured figures come from the run files in data/; figures derived from their token counts say "computed". Prices come from the Claude pricing page as of 2026-12-11. Every figure in this deck comes from README.md.
 
-## Two hard things
+##
 
-.image assets/2-hard-things.jpg 344 584
-.caption Picture from [[https://www.karlton.org/wp-content/uploads/2017/12/2-hard-things.jpg][karlton.org]]
+.image assets/2-hard-things.jpg 560 _
 
-The line is Phil Karlton's. This talk puts a price on cache invalidation.
-
+: Picture from karlton.org: https://www.karlton.org/wp-content/uploads/2017/12/2-hard-things.jpg
 : Phil Karlton's joke names two hard things. We won't solve naming: the tool is called cache-demo. This talk prices the other one.
 : While the cache stays valid, you pay a fraction of the input price for most of every request. Invalidate it, and you pay to write everything after the change again: 1.25 times the input price with the 5-minute cache, 2 times with the 1-hour cache. Nothing raises an error.
 
