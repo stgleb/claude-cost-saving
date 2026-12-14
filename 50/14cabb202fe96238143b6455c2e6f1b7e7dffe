@@ -1,0 +1,19 @@
+CHANGELOG.md
+  s_0cd7201110866b::t_021ce9ba1423c6 57-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5014cabb202fe96238143b6455c2e6f1b7e7dffe",
+  "prompts": {},
+  "sessions": {
+    "s_0cd7201110866b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8d60e18d-c93e-464a-b551-c631c7eff626",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Gleb Stepanov <hlib.stepanov@deliveryhero.com>"
+    }
+  }
+}
